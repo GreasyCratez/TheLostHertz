@@ -1,0 +1,27 @@
+{
+  "name": "The Lost Hertz",
+  "manufacturer": "GreasyCratez",
+  "version": "1.0.0",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "GcLh",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "Lost Hertz",
+  "knobs": [
+    { "parameter": 9, "label": "Loss" },
+    { "parameter": 16, "label": "Bitrate" },
+    { "parameter": 12, "label": "Mix" }
+  ],
+  "shiftKnobs": [
+    { "parameter": 5, "label": "Speed" },
+    { "parameter": 0, "label": "Filter" },
+    { "parameter": 8, "label": "Verb" }
+  ],
+  "file32": "VST/the-lost-hertz-arm32.so",
+  "file64": "VST/the-lost-hertz-arm64.so",
+  "description": "Data-loss effect: spectral compression artifacts, dropped and repeated packets, a band filter, a grainy reverb and a spectral freeze, plus a real low-bitrate codec stage.",
+  "author": "GreasyCratez",
+  "license": "MIT"
+}
