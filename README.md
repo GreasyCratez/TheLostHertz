@@ -112,6 +112,13 @@ The same list is in [tested.json](tested.json). It was not tested on a 64-bit MP
 Put this folder in `<sdk>/plugins/` of Akai's MPC Plugin SDK, then run `python tools/build_all.py`.
 It runs the engine tests, builds native + arm32 + arm64 with Zig, writes the skin, validates and runs host_sim.
 
+## Contact
+
+Found a bug? Open an issue here with the plugin version, your MPC model and MPC OS version.
+Anything else: [support@greasy.wtf](mailto:support@greasy.wtf). Announcements:
+[X @GreasyCratez](https://x.com/GreasyCratez) and [Instagram @greasy.wtf](https://instagram.com/greasy.wtf).
+All GreasyCratez plugins: [greasy.wtf/?Cratez](https://greasy.wtf/?Cratez).
+
 ## Licence
 
 MIT, Copyright (c) 2026 GreasyCratez ([LICENSE](LICENSE)).
