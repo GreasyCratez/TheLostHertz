@@ -172,7 +172,7 @@ MIT, Copyright (c) 2026 GreasyCratez ([LICENSE](LICENSE)).
 
 ## Changes
 
-* **1.1.1** (2026-12-06): level-matched against bypass (trims only: Output +3 dB on Dial-Up Radio, +5 on Voicemail 2003, -3 to -2 on Bent: Bad Headers); not installed.
+* **1.1.1** (2026-12-06): Level-matched: switching it on no longer jumps in volume against the dry signal (Output +3 dB on Dial-Up Radio, +5 on Voicemail 2003, -3 to -2 on Bent: Bad Headers).
 * **1.1.0** (2026-12-05): the BENT page (F5): eight parameters appended at the end (Bit Flip, Header Hit, Wound,
   Sled, Pre-Echo, Swing, Bins, Bend; ids `b_*`), four "Bent:" programs appended (17 in all). BEND off is
   bit-identical to 1.0.0. The existing pages, parameters, programs and the MPC Sample mapping are unchanged.
