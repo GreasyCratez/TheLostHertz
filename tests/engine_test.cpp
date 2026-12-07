@@ -3,7 +3,10 @@
 //   2. every setting set below gives finite, bounded output at 44.1, 48 and 96 kHz with block sizes that vary
 //      from 1 to 512 frames,
 //   3. the default settings pass sound (the output is not silent),
-//   4. reset() and configure() during playback do not produce bad values.
+//   4. reset() and configure() during playback do not produce bad values,
+//   5. the BENT page: with BEND down the output is bit-identical to the stock engine whatever the bend knobs say
+//      (and with BEND up but every bend at zero), every Bins x codec combination at full bend is finite and bounded,
+//      and each bend on its own changes the sound.
 // Exit code 0 = pass. tools/build_all.py builds and runs it.
 #include "dsp/Engine.h"
 
@@ -125,6 +128,147 @@ void runCase (const Case& c, double sr)
     for (int i = 0; i < 512; ++i)
         if (! std::isfinite (a[(size_t) i]) || ! std::isfinite (b[(size_t) i])) { check (false, "non-finite output after reset", c.name); break; }
 }
+//==============================================================================
+// BENT
+//==============================================================================
+std::vector<float> renderBend (const lh::EngineParams& p, double sr, double seconds, const lh::EngineParams* later = nullptr)
+{
+    lh::Engine engine;
+    engine.prepare (sr, 0);
+    engine.configure (p.slow, p.codecOn);
+    const size_t n = (size_t) (sr * seconds);
+    std::vector<float> l (n), r (n);
+    fillSignal (l, r, sr);
+    const int sizes[] = { 128, 64, 512, 33, 256, 7, 480, 32 };
+    size_t pos = 0;
+    int k = 0;
+    while (pos < n)
+    {
+        const int b = (int) std::min ((size_t) sizes[k++ % 8], n - pos);
+        const lh::EngineParams& use = (later != nullptr && pos > n / 2) ? *later : p;
+        engine.process (l.data() + pos, r.data() + pos, b, use);
+        pos += (size_t) b;
+    }
+    std::vector<float> out (2 * n);
+    for (size_t i = 0; i < n; ++i) { out[2 * i] = l[i]; out[2 * i + 1] = r[i]; }
+    return out;
+}
+
+lh::BendParams fullBend (int bins)
+{
+    lh::BendParams b;
+    b.flip = b.header = b.wound = b.sled = b.preEcho = b.swing = 1.0f;
+    b.bins = bins;
+    return b;
+}
+
+void testBend()
+{
+    struct Base { const char* name; void (*setup) (lh::EngineParams&); };
+    const Base bases[] = {
+        { "defaults", [] (lh::EngineParams&) {} },
+        { "codec off", [] (lh::EngineParams& p) { p.codecOn = false; } },
+        { "codec music + regen + drop", [] (lh::EngineParams& p) { p.algorithm = 1; p.regen = 0.6f; p.drop = 0.2f; p.disorder = 0.3f; } },
+        { "jitter, repeat packets", [] (lh::EngineParams& p) { p.mode = 2; p.packets = 0; p.loss = 0.8f; } },
+        { "inverse, loss packets, mono", [] (lh::EngineParams& p) { p.mode = 0; p.packets = 2; p.loss = 0.7f; p.stereoMode = 2; } },
+        { "slow frame, freeze, verb", [] (lh::EngineParams& p) { p.slow = true; p.freeze = true; p.verb = 0.5f; } },
+    };
+
+    // 1. BEND down: bit-identical to the stock engine, with every bend knob at full
+    int identical = 0, runs = 0;
+    for (const auto& b : bases)
+        for (int bins = 0; bins < 3; ++bins)
+        {
+            lh::EngineParams stock;
+            b.setup (stock);
+            lh::EngineParams bent = stock;
+            bent.bend = fullBend (bins);
+            bent.bend.on = false;
+            ++runs;
+            if (renderBend (stock, 44100.0, 2.0) == renderBend (bent, 44100.0, 2.0)) ++identical;
+            else check (false, "BEND down is not bit-identical to the stock engine", b.name);
+        }
+    // BEND up with every bend at zero changes nothing either
+    for (const auto& b : bases)
+    {
+        lh::EngineParams stock;
+        b.setup (stock);
+        lh::EngineParams bent = stock;
+        bent.bend.on = true;
+        ++runs;
+        if (renderBend (stock, 44100.0, 2.0) == renderBend (bent, 44100.0, 2.0)) ++identical;
+        else check (false, "BEND up with every bend at zero is not bit-identical to stock", b.name);
+    }
+    std::printf ("bend: %d of %d renders bit-identical to stock (BEND down, or BEND up with all bends at 0)\n", identical, runs);
+
+    // 2. every Bins x codec mode x frame size at full bend: finite, peak below 4, at 44.1 and 96 kHz.
+    //    BEND goes down half-way through each render (its state must let go cleanly).
+    float worst = 0.0f;
+    int boundRuns = 0;
+    for (double sr : { 44100.0, 96000.0 })
+        for (int codec = 0; codec < 3; ++codec)
+            for (int bins = 0; bins < 3; ++bins)
+                for (int slow = 0; slow < 2; ++slow)
+                {
+                    lh::EngineParams p;
+                    p.codecOn = codec != 0;
+                    p.algorithm = codec == 2 ? 1 : 0;
+                    p.slow = slow != 0;
+                    p.bend = fullBend (bins);
+                    p.bend.on = true;
+                    lh::EngineParams off = p;
+                    off.bend.on = false;
+                    const auto out = renderBend (p, sr, 3.0, &off);
+                    bool finite = true;
+                    float peak = 0.0f;
+                    for (float v : out) { if (! std::isfinite (v)) finite = false; peak = std::max (peak, std::abs (v)); }
+                    worst = std::max (worst, peak);
+                    ++boundRuns;
+                    char what[160];
+                    std::snprintf (what, sizeof (what), "full bend, codec %d, bins %d, slow %d at %.0f Hz: finite %d, peak %.2f",
+                                   codec, bins, slow, sr, (int) finite, (double) peak);
+                    check (finite && peak < 4.0f, what, "bend bounds");
+                }
+    std::printf ("bend: %d full-bend renders (Bins x codec x frame x 2 rates) finite, worst peak %.2f\n", boundRuns, (double) worst);
+
+    // 3. each bend alone changes the output (mean difference after 0.5 s of pre-roll)
+    struct Knob { const char* name; void (*set) (lh::BendParams&); };
+    const Knob knobs[] = {
+        { "Bit Flip", [] (lh::BendParams& b) { b.flip = 1.0f; } },
+        { "Header Hit", [] (lh::BendParams& b) { b.header = 1.0f; } },
+        { "Wound", [] (lh::BendParams& b) { b.wound = 1.0f; } },
+        { "Sled", [] (lh::BendParams& b) { b.sled = 1.0f; } },
+        { "Pre-Echo", [] (lh::BendParams& b) { b.preEcho = 1.0f; } },
+        { "Swing", [] (lh::BendParams& b) { b.swing = 1.0f; } },
+        { "Bins FLIP", [] (lh::BendParams& b) { b.bins = 1; } },
+        { "Bins MIRR", [] (lh::BendParams& b) { b.bins = 2; } },
+    };
+    lh::EngineParams ref;
+    ref.bend.on = true;
+    const auto base = renderBend (ref, 44100.0, 3.0);
+    const size_t skip = (size_t) (2 * 44100 * 0.5);
+    for (const auto& kb : knobs)
+    {
+        lh::EngineParams p = ref;
+        kb.set (p.bend);
+        const auto out = renderBend (p, 44100.0, 3.0);
+        double d = 0.0, e = 0.0, e0 = 0.0;
+        for (size_t i = skip; i < out.size(); ++i)
+        {
+            d += std::abs ((double) out[i] - (double) base[i]);
+            e += (double) out[i] * out[i];
+            e0 += (double) base[i] * base[i];
+        }
+        d /= (double) (out.size() - skip);
+        const double levelDb = 10.0 * std::log10 ((e + 1.0e-20) / (e0 + 1.0e-20));
+        char what[120];
+        std::snprintf (what, sizeof (what), "does nothing on its own (mean difference %.6f)", d);
+        check (d > 1.0e-4, what, kb.name);
+        std::snprintf (what, sizeof (what), "at full is %.1f dB louder than BEND with nothing bent", levelDb);
+        check (levelDb < 6.0, what, kb.name);
+        std::printf ("bend: %-10s alone at full: mean difference %.5f, level %+.1f dB\n", kb.name, d, levelDb);
+    }
+}
 } // namespace
 
 int main()
@@ -140,6 +284,8 @@ int main()
         check (e.currentLatency() == 2296 + 3072, "SLOW does not add 3072 samples", "latency");
         std::printf ("latency at 44.1 kHz: codec off 1024, codec on 2296, slow adds 3072 samples\n");
     }
+
+    testBend();
 
     int runs = 0;
     for (double sr : { 44100.0, 48000.0, 96000.0 })

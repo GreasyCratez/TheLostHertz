@@ -8,7 +8,10 @@ A data-loss insert effect for standalone Akai MPCs, with Lossy-style pedal contr
 * **Codec stage:** the audio goes through the Opus codec, packet by packet. You set the bitrate, drop packets,
   change their order, add crunch and noise, and send re-encoded echoes back in.
 * **Dip switches:** knob ramping (bounce or sweep, free or tempo-synced) and routing options.
-* 57 parameters, 13 programs, four pages. The full manual is [docs/MANUAL.md](docs/MANUAL.md).
+* **BENT page (1.1.0):** the pedal's own board after a circuit bender got to it. Bit flips, frame-sync hits, a
+  wounded CD, a hand-pushed laser sled, pre-echo, skip loops and a rewired spectrum. A BEND switch turns it all off
+  and gives back the stock sound, bit for bit.
+* 65 parameters, 17 programs, five pages. The full manual is [docs/MANUAL.md](docs/MANUAL.md).
 
 Not affiliated with or endorsed by the makers of the original hardware.
 
@@ -51,13 +54,14 @@ The Lost Hertz also runs on the MPC Sample as Knob FX. This was not tested on an
 | 2 | Bitrate | Filter |
 | 3 | Mix | Verb |
 
-All other parameters stay at their default values (the program "Soft Rip").
+All other parameters stay at their default values (the program "Soft Rip"). The BENT page is not on the MPC Sample:
+BEND stays off there.
 
 ## Pages and Q-Links
 
-Four pages. Each Q-Link bank of four is one frame on the screen. Touch a control to select its bank.
-PEDAL, HIDDEN and CODEC use columns: the top Q-Link turns the top control of the column. DIPS uses rows, because
-its switches are a horizontal strip, as on a pedal.
+Five pages. Each Q-Link bank of four is one frame on the screen. Touch a control to select its bank.
+PEDAL, HIDDEN, CODEC and BENT use columns: the top Q-Link turns the top control of the column. DIPS uses rows,
+because its switches are a horizontal strip, as on a pedal.
 
 **PEDAL** (the pedal face; Program Mode Q-Links use the same banks)
 
@@ -95,22 +99,52 @@ its switches are a horizontal strip, as on a pedal.
 | 3 | MISO, Spread, Trails, Pre/Post |
 | 4 | Slow, Invert, All Wet, Ramp Rate |
 
-| PEDAL | HIDDEN | CODEC | DIPS |
-|---|---|---|---|
-| ![](docs/skin-preview/The%20Lost%20Hertz%20-%20PEDAL.png) | ![](docs/skin-preview/The%20Lost%20Hertz%20-%20HIDDEN.png) | ![](docs/skin-preview/The%20Lost%20Hertz%20-%20CODEC.png) | ![](docs/skin-preview/The%20Lost%20Hertz%20-%20DIPS.png) |
+**BENT** (the circuit-bent board, F5; two columns, BEND at the bottom right)
+
+| Bank 1 (left column) | Bank 2 (right column) |
+|---|---|
+| Bit Flip | Pre-Echo |
+| Header Hit | Swing |
+| Wound | Bins (NORM / FLIP / MIRR) |
+| Sled | BEND |
+
+BEND is the master: while it is off, the bend knobs do nothing and the output is bit-identical to 1.0.0. What each
+bend does is in the [manual](docs/MANUAL.md#bent-page-the-board-after-a-circuit-bender-got-to-it). Board: maroon
+solder mask, a bitten heart in the copper, REV GC-5.
+
+| PEDAL | HIDDEN | CODEC |
+|---|---|---|
+| ![](docs/skin-preview/The%20Lost%20Hertz%20-%20PEDAL.png) | ![](docs/skin-preview/The%20Lost%20Hertz%20-%20HIDDEN.png) | ![](docs/skin-preview/The%20Lost%20Hertz%20-%20CODEC.png) |
+
+| DIPS | BENT |
+|---|---|
+| ![](docs/skin-preview/The%20Lost%20Hertz%20-%20DIPS.png) | ![](docs/skin-preview/The%20Lost%20Hertz%20-%20BENT.png) |
 
 ## Tested on
 
 | Version | Device | MPC OS | Date |
 |---|---|---|---|
 | 1.0.0 | MPC Key 61 | 3.10.1.12 | 2026-12-05 |
+| 1.1.0 | MPC Key 61 | 3.10.1.12 | 2026-12-06 |
 
 The same list is in [tested.json](tested.json). It was not tested on a 64-bit MPC or on an MPC Sample.
+
+## CPU
+
+Measured on the computer (`python tools/build_all.py bench`, 128-frame blocks at 44.1 kHz, one desktop core): the
+default settings take about 2 % on average, everything on about 3.7 %. The BENT page with every bend turned up adds
+no measurable load (3.68 % against 3.67 % for the same settings unbent). The [manual](docs/MANUAL.md#cpu) estimates
+the load on a 32-bit MPC (5 to 9 %). Nothing was measured on an MPC.
 
 ## Build from source
 
 Put this folder in `<sdk>/plugins/` of Akai's MPC Plugin SDK, then run `python tools/build_all.py`.
-It runs the engine tests, builds native + arm32 + arm64 with Zig, writes the skin, validates and runs host_sim.
+It runs the engine tests, builds the native plugin and renders every program through it (`tests/program_sweep.cpp`),
+writes the skin and its previews, builds arm32 + arm64 with Zig, validates and runs host_sim.
+`python tools/run_tests.py` runs the engine tests alone (including the BENT checks: BEND off bit-identical to the
+stock engine, every bend bounded at full travel, each bend audible). Set `BUILD_JOBS=2` if the computer runs low on
+memory while it compiles Opus. The BENT art uses the Windows fonts Bahnschrift and Consolas, so draw the skin on
+Windows.
 
 ## Contact
 
@@ -130,8 +164,17 @@ MIT, Copyright (c) 2026 GreasyCratez ([LICENSE](LICENSE)).
 * MPC Plugin SDK framework by inMusic: MIT licence.
 * Preview font Barlow Semi Condensed: SIL Open Font License ([tools/fonts/OFL.txt](tools/fonts/OFL.txt)). The font
   is used only for the offline previews, not in the plugin.
+* Marker font Sedgwick Ave (the notes on the BENT board, baked into its picture): SIL Open Font License
+  ([tools/fonts/OFL-SedgwickAve.txt](tools/fonts/OFL-SedgwickAve.txt)).
+* The BENT board is drawn by `tools/bent_board.py`, the GreasyCratez family's shared board (MIT, same copy in every
+  GreasyCratez plugin), from this plugin's `tools/bent_spec.py`.
 * The DSP, artwork and programs are original work. They use no code, graphics or data from another product.
 
 ## Changes
 
+* **1.1.1** (2026-12-06): level-matched against bypass (trims only: Output +3 dB on Dial-Up Radio, +5 on Voicemail 2003, -3 to -2 on Bent: Bad Headers); not installed.
+* **1.1.0** (2026-12-05): the BENT page (F5): eight parameters appended at the end (Bit Flip, Header Hit, Wound,
+  Sled, Pre-Echo, Swing, Bins, Bend; ids `b_*`), four "Bent:" programs appended (17 in all). BEND off is
+  bit-identical to 1.0.0. The existing pages, parameters, programs and the MPC Sample mapping are unchanged.
+  New tests: the BENT checks in the engine test, and a program sweep of the real plugin library.
 * **1.0.0** (2026-12-05): first release. Four pages (PEDAL, HIDDEN, CODEC, DIPS), 57 parameters, 13 programs.

@@ -1,6 +1,6 @@
 # The Lost Hertz: manual
 
-Version 1.0.0. The Lost Hertz is a stereo insert effect for standalone MPCs. It damages audio in two ways:
+Version 1.1.0. The Lost Hertz is a stereo insert effect for standalone MPCs. It damages audio in two ways:
 
 * A spectral engine makes the errors of heavy data compression: holes in the spectrum, coarse steps, smeared
   attacks, and blocks of audio that are lost or repeated.
@@ -23,7 +23,7 @@ The dry signal is delayed by the same time as the wet signal, so MIX does not ca
 * Tap a lever caption (for example **24 dB**) to select that position, or drag the lever.
 * Tap a footswitch, slide switch or dip switch to change it.
 * Touch a control to put its Q-Link bank on the four Q-Link knobs.
-* The function keys select the pages: **PEDAL**, **HIDDEN**, **CODEC**, **DIPS**.
+* The function keys select the pages: **PEDAL**, **HIDDEN**, **CODEC**, **DIPS**, **BENT**.
 
 PEDAL and HIDDEN show the same screen. On PEDAL the Q-Links drive the pedal face (pink, left). On HIDDEN they drive
 the hidden options panel (dark, right). You can touch all controls on both pages.
@@ -111,17 +111,48 @@ MIX, OUTPUT, GATE and CODEC are Q-Link bank 4 on both the PEDAL page and the HID
 | INVERT | The filter cuts the band instead of passing it. |
 | ALL WET | The reverb is 100 % wet. VERB becomes the dry/wet mix of the reverb. |
 
+## BENT page: the board after a circuit bender got to it
+
+The pedal's own circuit board, opened up and bent: a frame RAM, the codec chip and a CD transport with bodge wires,
+clip leads and tape on them. Eight controls, in two Q-Link columns read top to bottom.
+
+**BEND** (bottom right) is the master switch. While it is down (off), nothing on this page does anything and the
+pedal sounds exactly as it does without the page: the output is bit-identical to version 1.0.0. Every bend knob at
+0 % (shown as **Off**) is also the stock sound.
+
+| Control | The bend on the board | What you hear |
+|---|---|---|
+| BIT FLIP | A bodge wire across two data lines of the frame RAM | Random bits of the spectrum flip: tonal blips and glassy shards. With CODEC on, random bits of the Opus packets flip too: the decoder garbles. |
+| HEADER HIT | A finger on the codec's frame-sync pins | Frames are muted, or the previous frame repeats 1 to 4 times: a buzzing stutter. |
+| WOUND | Tape stuck on the disc (a "wounded CD") | Error bursts of 2 to 20 frames that mute, repeat and jump back to a random point in the last 2 seconds. |
+| SLED | The laser sled pushed by hand | The read point wanders up to 2 s behind "now" in uneven shoves: scrubbing, with hiss and a short smear at each shove. At 0 it springs back to "now". |
+| PRE-ECHO | A trimmer on the window-switch line | Phases scatter across the analysis window, so the smear arrives before each attack, as in a transform codec. |
+| SWING | The MUTE pin lifted and clipped | Short skip loops (30 to 180 ms) in a long-short pattern, with a click at every seam. |
+| BINS | How the spectrum is wired back in | **NORM** is stock. **FLIP** reverses the bit order of the bins inside each band (a slight, inharmonic scramble). **MIRR** swaps highs and lows below 8 kHz: bass becomes fizz and fizz becomes rumble, and the sound gets quieter. |
+
+Turning BEND off lets go of every loop, burst and jump at once.
+
+While BEND is on and a bend feeds the codec, a level guard keeps the codec's output within about +4.5 dB of its
+input. The voice codec can answer scrubbed or bit-flipped input with bursts far louder than what went in.
+
+Sources for the bends: Nick Briz, databending; Nicolas Collins, "Hacking the CD Player" (eContact! 20.3); Yasunao
+Tone's wounded CDs; the packet-loss concealment artefacts of voice-over-IP calls; pre-echo in transform codecs.
+
 ## Programs
 
 | No. | Name | No. | Name |
 |---|---|---|---|
-| 1 | Soft Rip (the default settings) | 8 | Ghost Layer |
-| 2 | Burnt CD-R | 9 | Wrong Order |
-| 3 | Dial-Up Radio | 10 | Crunch Time |
-| 4 | Bad Signal | 11 | Slow Tide |
-| 5 | Clock Slip | 12 | Voicemail 2003 |
-| 6 | Frozen Lake | 13 | Skipping Disc |
-| 7 | Generation Loss | | |
+| 1 | Soft Rip (the default settings) | 10 | Crunch Time |
+| 2 | Burnt CD-R | 11 | Slow Tide |
+| 3 | Dial-Up Radio | 12 | Voicemail 2003 |
+| 4 | Bad Signal | 13 | Skipping Disc |
+| 5 | Clock Slip | 14 | Bent: Wounded CD |
+| 6 | Frozen Lake | 15 | Bent: Bad Headers |
+| 7 | Generation Loss | 16 | Bent: Inside Out |
+| 8 | Ghost Layer | 17 | Bent: Pushed Sled |
+| 9 | Wrong Order | | |
+
+Programs 14 to 17 turn BEND on.
 
 ## Procedures
 
@@ -175,6 +206,9 @@ If you hear clicks or the CPU meter is high:
 1. Set ALGORITHM to **Music**, or turn CODEC off.
 2. Set the MPC audio buffer to 128 or more.
 3. Keep REGEN at 0 % when you do not use it. REGEN runs a second encoder.
+
+The BENT page adds little: on the computer, every bend turned up cost about as much as the same settings unbent
+(within the measurement noise).
 
 64-bit MPCs have more CPU headroom. The encoder runs at its lowest effort setting to save CPU.
 

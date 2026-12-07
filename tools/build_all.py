@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The Lost Hertz: test, build and check everything with Akai's MPC Plugin SDK.
 
-    python tools/build_all.py           engine tests, native build, skin + previews, arm32 + arm64, validate, host_sim, zip
-    python tools/build_all.py test      engine tests only
+    python tools/build_all.py           engine tests, native build, program sweep, skin + previews, arm32 + arm64,
+                                        validate, host_sim, zip
+    python tools/build_all.py test      engine tests only (the same as python tools/run_tests.py)
     python tools/build_all.py bench     build and run the CPU benchmark (tools/bench.cpp) on this computer
     python tools/build_all.py --clean   delete build/ first (the Opus objects are cached there)
 
@@ -131,7 +132,8 @@ def build_opus(zig, target):
         return src, obj, p.returncode, p.stdout.decode("utf-8", "replace")
 
     objs = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
+    jobs = int(os.environ.get("BUILD_JOBS") or 0) or os.cpu_count() or 4   # BUILD_JOBS=2 when memory is short
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         for src, obj, code, out in pool.map(compile_one, sources):
             if code != 0:
                 log(out.rstrip())
@@ -164,6 +166,20 @@ def run_engine_tests(zig):
     log(out.rstrip())
     if code != 0:
         sys.exit("FAILED: engine tests")
+
+
+def run_program_sweep(zig, native_lib):
+    """tests/program_sweep.cpp: loads the native plugin library and renders every factory program."""
+    log("== program sweep (tests/program_sweep.cpp, the real plugin library)")
+    exe = os.path.join(BUILD, "tests", exe_name("program_sweep"))
+    os.makedirs(os.path.dirname(exe), exist_ok=True)
+    run(zig + ["c++", "-std=c++17", "-O2", "-Wall", "-Wextra", "-I" + os.path.join(SDK, "framework")] + native_target()
+        + ["-o", exe, os.path.join(PROJ, "tests", "program_sweep.cpp")]
+        + ([] if IS_WINDOWS else ["-ldl"]), show=True)
+    code, out = run([exe, native_lib], check=False)
+    log(out.rstrip())
+    if code != 0:
+        sys.exit("FAILED: program sweep")
 
 
 def run_bench(zig):
@@ -231,9 +247,10 @@ def main():
         if params.get(key) not in (None, want):
             sys.exit("FAILED: plugin.json %s %r differs from the plugin's %r" % (key, want, params.get(key)))
     log("  %d parameters, %d programs -> build/params.json" % (len(params["params"]), params.get("numPrograms", 0)))
+    run_program_sweep(zig, native_lib)
 
     # ---- skin --------------------------------------------------------------------------------------
-    log("== skin: PEDAL, HIDDEN, CODEC, DIPS (+ previews, catalog screenshot)")
+    log("== skin: PEDAL, HIDDEN, CODEC, DIPS, BENT (+ previews, catalog screenshot)")
     skins = os.path.join(PROJ, "skins")
     run([sys.executable, os.path.join(HERE, "make_skin.py"), params_json, skins,
          "--preview", os.path.join(PROJ, "docs", "skin-preview"),

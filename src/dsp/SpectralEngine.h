@@ -11,6 +11,7 @@
 // enough for the small ARM cores in standalone MPCs.
 #pragma once
 
+#include "Bend.h"
 #include "FFT.h"
 #include <array>
 #include <atomic>
@@ -34,6 +35,7 @@ struct SpectralParams
     float autoGain  = 0.5f;    // 0..1
     int   stereoMode = 0;      // 0 stereo, 1 joint, 2 mono
     bool  spread    = false;   // packets alternate sides
+    BendParams bend;           // the BENT page (nothing of it runs while bend.on is false)
 };
 
 class SpectralEngine
@@ -89,6 +91,28 @@ public:
         bandOf.assign (maxK, 0);
         vizOf.assign (maxK, -1);
 
+        // BENT: 2 s of input history (Wound jumps, Sled), the last output spectrum, bin permutations, a phasor table
+        bendHistSize = 1;
+        while (bendHistSize < (int) (2.1 * sr) + (int) maxN + 64) bendHistSize <<= 1;
+        bendHistMask = bendHistSize - 1;
+        for (auto& s : ch)
+        {
+            s.bhist.assign ((size_t) bendHistSize, 0.0f);
+            s.lastR.assign (maxK, 0.0f);
+            s.lastI.assign (maxK, 0.0f);
+        }
+        bendTmpR.assign (maxK, 0.0f);
+        bendTmpI.assign (maxK, 0.0f);
+        permFlip.assign (maxK, 0);
+        permMirr.assign (maxK, 0);
+        for (int i = 0; i < kPhasors; ++i)
+        {
+            phCos[i] = std::cos (kTwoPi * (float) i / (float) kPhasors);
+            phSin[i] = std::sin (kTwoPi * (float) i / (float) kPhasors);
+        }
+        brng.seed (0xB3D0B3D0u);
+        bendPos = 0;
+
         ch[0].rng.seed (0x1234ABCDu);
         ch[1].rng.seed (0x9876FEDCu);
         shared.seed (0x0BADF00Du);
@@ -135,6 +159,28 @@ public:
         for (; k < K; ++k) bandOf[(size_t) k] = numBands - 1;
         numBands = std::max (numBands, 1);
 
+        // BENT "Bins": FLIP bit-reverses the bin order inside each decision band, MIRR swaps highs and lows.
+        // DC (bin 0) and Nyquist (bin K-1) stay put in both. Both are permutations (energy is kept).
+        for (int i = 0; i < K; ++i) { permFlip[(size_t) i] = i; permMirr[(size_t) i] = i; }
+        for (int s = 1; s < K - 1;)
+        {
+            int e = s + 1;
+            while (e < K - 1 && bandOf[(size_t) e] == bandOf[(size_t) s]) ++e;
+            const int w = e - s;
+            int bits = 0;
+            while ((1 << bits) < w) ++bits;
+            for (int j = 0; j < w; ++j)
+            {
+                int r = 0;
+                for (int b = 0; b < bits; ++b) if (j & (1 << b)) r |= 1 << (bits - 1 - b);
+                if (r < w) permFlip[(size_t) (s + j)] = s + r;
+            }
+            s = e;
+        }
+        // MIRR swaps highs and lows inside 0..8 kHz (the voice codec's band), so the swapped lows are not lost
+        const int kTop = std::clamp ((int) std::lround (8000.0f / binHz), 2, K - 2);
+        for (int k = 1; k <= kTop; ++k) permMirr[(size_t) k] = kTop + 1 - k;
+
         reset();
     }
 
@@ -164,6 +210,23 @@ public:
         tabLoss = tabSpeed = -1.0f;
         tabWeighting = -1;
         filtAmount = -1.0f;
+        bendReset();
+    }
+
+    /** Clears the BENT page's state (not its input history, which refills by itself). Allocation-free. */
+    void bendReset() noexcept
+    {
+        for (auto& s : ch)
+        {
+            std::fill (s.lastR.begin(), s.lastR.end(), 0.0f);
+            std::fill (s.lastI.begin(), s.lastI.end(), 0.0f);
+        }
+        headerLeft = headerAct = 0;
+        woundLeft = woundAct = 0;
+        woundJump = 0;
+        sledPos = sledVel = 0.0f;
+        sledStepLeft = smearLeft = 0;
+        bendDelay = 0;
     }
 
     int latency() const noexcept { return N; }
@@ -189,6 +252,9 @@ public:
             a.inRing[(size_t) pos] = l;
             b.inRing[(size_t) pos] = r;
             pos = (pos + 1) & mask;
+            a.bhist[(size_t) bendPos] = l;   // BENT history: written always, read only while BEND is up
+            b.bhist[(size_t) bendPos] = r;
+            bendPos = (bendPos + 1) & bendHistMask;
 
             L[i] = ol;
             R[i] = mono ? ol : orr;
@@ -215,6 +281,7 @@ private:
         std::vector<float> jr, ji;                      // jitter: phase-error rotator
         std::vector<uint8_t> keep, inTail;
         std::vector<uint16_t> holdLeft;
+        std::vector<float> bhist, lastR, lastI;          // BENT: input history, last output spectrum
         Rng rng;
         float jitTau = 0.0f;
         bool pktLost = false, pktWasLost = false;
@@ -258,13 +325,23 @@ private:
 
         float vIn[kVizBands] = {}, vOut[kVizBands] = {};
 
+        if (p.bend.on) bendBeginFrame (p.bend);
+
         // ---- analysis ---------------------------------------------------------
         for (int c = 0; c < numCh; ++c)
         {
             auto& s = ch[c];
             float* t = s.time.data();
-            for (int i = 0; i < N; ++i)
-                t[i] = s.inRing[(size_t) ((pos + i) & mask)] * win[i];
+            if (p.bend.on && bendDelay > 0)
+            {
+                // BENT (Wound, Sled): this frame is read from further back in the history
+                const int base = bendPos - N - bendDelay;
+                for (int i = 0; i < N; ++i)
+                    t[i] = s.bhist[(size_t) ((base + i) & bendHistMask)] * win[i];
+            }
+            else
+                for (int i = 0; i < N; ++i)
+                    t[i] = s.inRing[(size_t) ((pos + i) & mask)] * win[i];
 
             f.forward (t, s.xr.data(), s.xi.data());
 
@@ -655,6 +732,8 @@ private:
             eInS = eOutS = 0.0f;
         }
 
+        if (p.bend.on) bendSpectrum (p.bend, numCh);
+
         // ---- synthesis --------------------------------------------------------
         const float norm = 1.0f / 1.5f;   // Hann^2 at 75 % overlap sums to 1.5
 
@@ -686,6 +765,207 @@ private:
             vizOut[i].store (std::sqrt (vOut[i]) * vizNorm, std::memory_order_relaxed);
         }
     }
+
+    //==============================================================================
+    // BENT
+    //==============================================================================
+    static constexpr int kPhasors = 1024;
+
+    /** Once per frame, before the analysis: Header Hit / Wound decisions and where the read point sits. */
+    void bendBeginFrame (const BendParams& b) noexcept
+    {
+        const int maxDelay = std::max (0, bendHistSize - N - 64);
+
+        // HEADER HIT: a corrupt header mutes the frame or repeats the previous one (1-4 frames)
+        if (headerLeft > 0) --headerLeft;
+        if (headerLeft <= 0)
+        {
+            headerAct = 0;
+            if (b.header > 0.0f && brng.uni() < clampf (b.header, 0.0f, 1.0f) * 0.15f)
+            {
+                headerAct = brng.uni() < 0.5f ? 1 : 2;
+                headerLeft = 1 + (int) (brng.next() % 4u);
+            }
+        }
+
+        // WOUND: error bursts (a Markov state that, once entered, holds 2-20 frames)
+        if (woundLeft > 0)
+        {
+            if (--woundLeft == 0) woundJump = 0;   // the burst is over: back to "now"
+        }
+        else if (b.wound > 0.0f && brng.uni() < clampf (b.wound, 0.0f, 1.0f) * 0.03f)
+        {
+            woundLeft = 2 + (int) (brng.next() % 19u);
+        }
+        woundAct = 0;
+        if (woundLeft > 0)
+        {
+            const float u = brng.uni();
+            if (u < 0.35f)      woundAct = 1;   // mute
+            else if (u < 0.65f) woundAct = 2;   // repeat
+            else if (u < 0.80f)                 // jump back to a random point in the last 2 s
+                woundJump = hop + (int) (brng.uni() * (float) std::max (1, std::min (maxDelay, (int) (2.0f * sampleRate)) - hop));
+        }
+        if (b.wound <= 0.0f) { woundLeft = 0; woundJump = 0; woundAct = 0; }
+
+        // SLED: the read point is pushed around behind "now" in uneven shoves (+-0.5 s per second at full)
+        const float x = clampf (b.sled, 0.0f, 1.0f);
+        if (x > 0.0f)
+        {
+            if (--sledStepLeft <= 0)
+            {
+                sledStepLeft = 2 + (int) (brng.next() % 9u);
+                sledVel = clampf (sledVel + brng.bip() * 0.4f * x, -0.5f * x, 0.5f * x);
+                smearLeft = 1 + (int) (brng.next() % 3u);
+            }
+            sledPos += sledVel * hopSec;
+            const float maxPos = std::min (2.0f, (float) maxDelay / sampleRate);
+            if (sledPos < 0.0f)   { sledPos = 0.0f;   sledVel = std::abs (sledVel); }
+            if (sledPos > maxPos) { sledPos = maxPos; sledVel = -std::abs (sledVel); }
+        }
+        else
+        {
+            sledPos *= 0.85f;   // let go: the sled springs back to "now"
+            if (sledPos * sampleRate < 1.0f) sledPos = 0.0f;
+            sledVel = 0.0f;
+            smearLeft = 0;
+        }
+
+        bendDelay = std::min (maxDelay, woundJump + (int) (sledPos * sampleRate));
+    }
+
+    /** Once per frame, on the finished spectrum, just before synthesis. */
+    void bendSpectrum (const BendParams& b, int numCh) noexcept
+    {
+        // BINS: rewire the spectrum (a permutation, so the energy stays the same)
+        if (b.bins == 1 || b.bins == 2)
+        {
+            const int* perm = (b.bins == 1 ? permFlip : permMirr).data();
+            for (int c = 0; c < numCh; ++c)
+            {
+                auto& s = ch[c];
+                std::copy_n (s.yr.begin(), K, bendTmpR.begin());
+                std::copy_n (s.yi.begin(), K, bendTmpI.begin());
+                for (int k = 0; k < K; ++k)
+                {
+                    s.yr[(size_t) k] = bendTmpR[(size_t) perm[k]];
+                    s.yi[(size_t) k] = bendTmpI[(size_t) perm[k]];
+                }
+            }
+        }
+
+        // BIT FLIP: 16-bit fixed point relative to the frame's peak; one random bit below the sign bit flips
+        if (b.flip > 0.0f)
+        {
+            const float x = clampf (b.flip, 0.0f, 1.0f);
+            const float pFlip = x * x * 0.02f;
+            float peak = 0.0f;
+            for (int c = 0; c < numCh; ++c)
+                for (int k = 0; k < K; ++k)
+                    peak = std::max (peak, std::max (std::abs (ch[c].yr[(size_t) k]), std::abs (ch[c].yi[(size_t) k])));
+            if (peak > 1.0e-9f)
+            {
+                const float toQ = 32767.0f / peak, fromQ = peak / 32767.0f;
+                for (int c = 0; c < numCh; ++c)
+                {
+                    auto& s = ch[c];
+                    for (int k = 1; k < K; ++k)
+                    {
+                        if (brng.uni() >= pFlip) continue;
+                        const uint32_t r = brng.next();
+                        float& v = (r & 1u) ? s.yi[(size_t) k] : s.yr[(size_t) k];
+                        int q = (int) std::lround (v * toQ);
+                        q ^= 1 << (int) ((r >> 1) % 15u);
+                        q = std::clamp (q, -32767, 32767);
+                        v = (float) q * fromQ;
+                    }
+                }
+            }
+        }
+
+        // PRE-ECHO: scatter the phases, so each frame's energy (and its damage) spreads over the whole window
+        if (b.preEcho > 0.0f)
+        {
+            const float x = clampf (b.preEcho, 0.0f, 1.0f);
+            const float spread = x * std::sqrt (x) * 0.5f * (float) kPhasors;   // up to +-half a turn
+            for (int c = 0; c < numCh; ++c)
+            {
+                auto& s = ch[c];
+                for (int k = 1; k < K - 1; ++k)
+                {
+                    const int idx = (int) (brng.bip() * spread) & (kPhasors - 1);
+                    const float cr = phCos[idx], ci = phSin[idx];
+                    const float yr = s.yr[(size_t) k], yi = s.yi[(size_t) k];
+                    s.yr[(size_t) k] = yr * cr - yi * ci;
+                    s.yi[(size_t) k] = yr * ci + yi * cr;
+                }
+            }
+        }
+
+        // HEADER HIT and WOUND: mute the frame, or play the previous one again
+        const int act = headerAct != 0 ? headerAct : woundAct;
+        if (act == 1)
+        {
+            for (int c = 0; c < numCh; ++c)
+            {
+                std::fill_n (ch[c].yr.begin(), K, 0.0f);
+                std::fill_n (ch[c].yi.begin(), K, 0.0f);
+            }
+        }
+        else if (act == 2)
+        {
+            for (int c = 0; c < numCh; ++c)
+            {
+                std::copy_n (ch[c].lastR.begin(), K, ch[c].yr.begin());
+                std::copy_n (ch[c].lastI.begin(), K, ch[c].yi.begin());
+            }
+        }
+
+        // SLED: a short smear after every shove, and hiss above ~4 kHz that follows the signal while it moves
+        if (b.sled > 0.0f && bendDelay > 0 && act == 0)
+        {
+            const float x = clampf (b.sled, 0.0f, 1.0f);
+            const bool smear = smearLeft > 0;
+            if (smear) --smearLeft;
+            const int k0 = K / 5;
+            for (int c = 0; c < numCh; ++c)
+            {
+                auto& s = ch[c];
+                float e = 0.0f;
+                for (int k = 0; k < K; ++k) e += s.yr[(size_t) k] * s.yr[(size_t) k] + s.yi[(size_t) k] * s.yi[(size_t) k];
+                const float hiss = 0.3f * x * std::sqrt (e / (float) K) * (0.4f + 1.2f * std::abs (sledVel));
+                for (int k = 0; k < K; ++k)
+                {
+                    const size_t i = (size_t) k;
+                    if (smear)
+                    {
+                        s.yr[i] = 0.5f * (s.yr[i] + s.lastR[i]);
+                        s.yi[i] = 0.5f * (s.yi[i] + s.lastI[i]);
+                    }
+                    if (k >= k0 && k < K - 1)
+                    {
+                        s.yr[i] += hiss * brng.bip();
+                        s.yi[i] += hiss * brng.bip();
+                    }
+                }
+            }
+        }
+
+        for (int c = 0; c < numCh; ++c)
+        {
+            std::copy_n (ch[c].yr.begin(), K, ch[c].lastR.begin());
+            std::copy_n (ch[c].yi.begin(), K, ch[c].lastI.begin());
+        }
+    }
+
+    std::vector<float> bendTmpR, bendTmpI;
+    std::vector<int> permFlip, permMirr;
+    float phCos[kPhasors] = {}, phSin[kPhasors] = {};
+    Rng brng;
+    int bendHistSize = 1, bendHistMask = 0, bendPos = 0, bendDelay = 0;
+    int headerLeft = 0, headerAct = 0, woundLeft = 0, woundAct = 0, woundJump = 0;
+    int sledStepLeft = 0, smearLeft = 0;
+    float sledPos = 0.0f, sledVel = 0.0f;
 
     static constexpr float kSmearLevel = 0.7f;   // smeared tails sit a little under the live signal
 

@@ -49,6 +49,12 @@ int main (int argc, char** argv)
         { "DEFAULT (loss + codec voice)  ", [] (lh::EngineParams&) {} },
         { "everything on                 ", [] (lh::EngineParams& p) { p.verb = 0.4f; p.filter = 0.4f; p.regen = 0.5f; p.packets = 0; p.drop = 0.1f; p.crunch = 0.5f; p.noise = 0.2f; p.freeze = true; p.freezer = 0.5f; } },
         { "SLOW frame, default           ", [] (lh::EngineParams& p) { p.slow = true; } },
+        { "DEFAULT + BEND, nothing bent  ", [] (lh::EngineParams& p) { p.bend.on = true; } },
+        { "DEFAULT + every bend at 50 %  ", [] (lh::EngineParams& p) { p.bend.on = true; p.bend.flip = p.bend.header = p.bend.wound = 0.5f;
+                                                                       p.bend.sled = p.bend.preEcho = p.bend.swing = 0.5f; p.bend.bins = 2; } },
+        { "everything on + every bend    ", [] (lh::EngineParams& p) { p.verb = 0.4f; p.filter = 0.4f; p.regen = 0.5f; p.packets = 0; p.drop = 0.1f; p.crunch = 0.5f;
+                                                                       p.noise = 0.2f; p.freeze = true; p.freezer = 0.5f; p.bend.on = true; p.bend.flip = 1.0f;
+                                                                       p.bend.header = p.bend.wound = p.bend.sled = p.bend.preEcho = p.bend.swing = 1.0f; p.bend.bins = 1; } },
     };
 
     std::printf ("block %d frames at %.0f Hz (budget %.2f ms per block), encoder effort %d\n", block, sr, 1000.0 * block / sr, complexity);

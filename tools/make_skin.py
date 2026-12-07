@@ -5,10 +5,11 @@
 
 One layout, written once here, produces everything:
 
-    <skins dir>/TUI.json        the four pages (PEDAL, HIDDEN, CODEC, DIPS) and every control on them
+    <skins dir>/TUI.json        the five pages (PEDAL, HIDDEN, CODEC, DIPS, BENT) and every control on them
     <skins dir>/Q-Links.json    which parameter each Q-Link knob drives on each page
-    <skins dir>/*.png           the artwork, copied from skin-art/
-    <preview dir>/*.png         each page at default settings, with its Q-Link frames (not shipped)
+    <skins dir>/*.png           the artwork, copied from skin-art/, plus the BENT page drawn here
+    <preview dir>/*.png         each page at default settings (BENT with some bends up), with its Q-Link frames
+                                (not shipped)
 
 The artwork in skin-art/ (page backgrounds with the printed labels, film-strip knobs, levers, switches, captions) is
 finished art. This script does not draw it: it checks that every image the layout uses is there and copies it.
@@ -17,6 +18,12 @@ tools/build_all.py writes <build/params.json> (the host simulator's parameter du
 The look: a pink pedal face with pale knobs, hex-nut lever switches and two footswitches on the left, and a dark
 panel of hidden options on the right. PEDAL and HIDDEN are the same screen. They differ only in which controls the
 Q-Link knobs drive.
+
+BENT (1.1.0) is the family's circuit-bent board, drawn in code by tools/bent_board.py (the shared GreasyCratez file,
+kept identical to MoodRing's master) from tools/bent_spec.py (this board's parts, notes, maroon mask, bitten heart,
+REV GC-5, and the two-column panel layout). Its Q-Links are two columns of four, like PEDAL / HIDDEN / CODEC.
+Fonts: tools/fonts/SedgwickAve*.ttf for the marker notes (OFL); the panel names use the Windows system fonts that
+bent_board.py names (Bahnschrift, Consolas), so the BENT art is drawn on Windows.
 """
 
 import argparse
@@ -27,6 +34,12 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(HERE)
+SDK = os.path.abspath(os.environ.get("MPC_SDK") or os.path.join(PROJ, "..", ".."))
+sys.path.insert(0, HERE)
+sys.path.insert(1, os.path.join(SDK, "tools"))   # gen_ui (bent_board.tui_page builds its widgets with it)
+
+import bent_board  # noqa: E402  the BENT page: the family's shared board
+import bent_spec   # noqa: E402  what is on The Lost Hertz's board (and its two-column layout)
 ART = os.path.join(PROJ, "skin-art")
 FONT = os.path.join(HERE, "fonts", "BarlowSemiCondensed-SemiBold.ttf")
 
@@ -48,7 +61,7 @@ class Pairs(list):
 
 def emit(obj, indent=0):
     pad, pad2 = " " * indent, " " * (indent + 1)
-    if isinstance(obj, Pairs):
+    if isinstance(obj, Pairs) or type(obj).__name__ == "Obj":   # gen_ui.Obj (from bent_board): ordered pairs
         items = list(obj)
     elif isinstance(obj, dict):
         items = list(obj.items())
@@ -503,7 +516,35 @@ def build(params_path):
     return skin, tui, qlinks, pages
 
 
-def write_skin(skin, tui, qlinks, pages, out):
+def add_bent(skin, tui, qlinks):
+    """The BENT tab (F5): the circuit-bent board, its eight controls, two Q-Link columns."""
+    def H(name):
+        return "Parameter %d" % skin.index[name]
+
+    defs, children, rects = bent_board.tui_page(bent_spec.SPEC, H)
+    for name, d in defs.items():
+        skin.defs.setdefault(name, d)
+    background = entry("background", "Image", {"version": 2, "imageType": "Regular", "colour": "0", "image": "bg_bent.png"},
+                       (0, 0, 1280, 628))
+    page = tui["pageData"]
+    # the generated component definitions are re-read from skin.defs (knob overlay entries stay last)
+    page["componentDefinitions"]["localComponentDefinitions"] = skin.definitions()
+    page["tabs"].append({"version": 1, "tabName": "BENT", "fnKeyIndex": 4, "fnKeySubIndex": 0,
+                         "componentDefinition": component([], [background] + children, BG),
+                         "qlinkBoundsData": rects})
+    qlinks["Screen Mode Q-Links"]["map"].append(
+        {"Tab": 5, "SubTab": 1, "Bank Direction": "Column",
+         "Q-Links": qlink_map(skin, bent_spec.qlink_columns(bent_spec.SPEC), "Column")})
+
+
+def bent_images():
+    """The BENT page's art, drawn now: {file name: PIL image}."""
+    images = {"bg_bent.png": bent_board.render_page(bent_spec.SPEC)}
+    images.update(bent_board.make_assets(bent_spec.SPEC))
+    return images
+
+
+def write_skin(skin, tui, qlinks, pages, out, bent):
     needed = set(skin.sprites) | {page.background for _, page, _ in pages}
     missing = sorted(f for f in needed if not os.path.isfile(os.path.join(ART, f)))
     if missing:
@@ -521,8 +562,13 @@ def write_skin(skin, tui, qlinks, pages, out):
         fh.write(emit(qlinks) + "\n")
     for f in sorted(needed):
         shutil.copyfile(os.path.join(ART, f), os.path.join(out, f))
-    controls = sum(len(t["componentDefinition"]["componentsData"]) - 1 for t in tui["pageData"]["tabs"])
-    print("skin: %d controls on 4 tabs, %d images -> %s" % (controls, len(needed), out))
+    for f, im in sorted(bent.items()):
+        if f in needed:
+            sys.exit("make_skin: BENT image %s clashes with skin-art/" % f)
+        im.save(os.path.join(out, f), optimize=True)
+    tabs = tui["pageData"]["tabs"]
+    controls = sum(len(t["componentDefinition"]["componentsData"]) - 1 for t in tabs)
+    print("skin: %d controls on %d tabs, %d images -> %s" % (controls, len(tabs), len(needed) + len(bent), out))
 
 
 # --------------------------------------------------------------------------------------------
@@ -559,6 +605,17 @@ def render(page, groups, art_cache):
     return im
 
 
+def render_bent(bent):
+    """The BENT page with a few bends up (bent_spec.DEMO) and its two Q-Link frames."""
+    from PIL import ImageDraw
+    im = bent_board.page_with_widgets(bent["bg_bent.png"], bent_spec.SPEC, bent, bent_spec.DEMO)
+    draw = ImageDraw.Draw(im)
+    for r in bent_board.qlink_rects():
+        x, y, w, h = (float(v) for v in r.split())
+        draw.rounded_rectangle([x, y, x + w, y + h], radius=8, outline=(255, 162, 26, 255), width=3)
+    return im
+
+
 def main():
     ap = argparse.ArgumentParser(description="Write the skin of The Lost Hertz.")
     ap.add_argument("params", help="build/params.json (host_sim dump)")
@@ -570,7 +627,9 @@ def main():
         sys.exit("make_skin: %s is missing (run python tools/build_all.py)" % a.params)
 
     skin, tui, qlinks, pages = build(a.params)
-    write_skin(skin, tui, qlinks, pages, a.out)
+    add_bent(skin, tui, qlinks)
+    bent = bent_images()
+    write_skin(skin, tui, qlinks, pages, a.out, bent)
 
     if a.preview or a.screenshot:
         from PIL import Image
@@ -579,6 +638,7 @@ def main():
             os.makedirs(a.preview, exist_ok=True)
             for name, page, groups in pages:
                 render(page, groups, cache).convert("RGB").save(os.path.join(a.preview, "The Lost Hertz - %s.png" % name))
+            render_bent(bent).convert("RGB").save(os.path.join(a.preview, "The Lost Hertz - BENT.png"))
             print("previews -> %s" % a.preview)
         if a.screenshot:
             shot = Image.new("RGB", (1280, 640), tuple(int(BG[i:i + 2], 16) for i in (2, 4, 6)))

@@ -10,6 +10,10 @@
 //      -> CODEC (crunch -> noise -> Opus encode -> drop/repeat/disorder -> decode -> un-crunch) + REGEN
 //      -> loss gain -> LIMITER -> GATE -> [VERB post] -> MIX with latency-matched dry -> OUT
 //
+// BENT page (1.1.0, src/dsp/Bend.h): eight parameters appended at the end. BEND is the master; while it is down the
+// output is bit-identical to 1.0.0. The bends sit inside the chain above: BINS, BIT FLIP, PRE-ECHO, HEADER HIT,
+// WOUND and SLED on the spectral frames, BIT FLIP also on the Opus packets, SWING (skip loops) after the codec.
+//
 // Never reorder or remove parameters: projects and the MPC Sample knob mapping refer to them by index.
 // New parameters go at the end.
 
@@ -43,6 +47,9 @@ public:
         kGateThreshold, kLimitThreshold, kRampRate, kInput,
         kFreezer, kAutoGain, kWeighting, kStereo,
         kDecay, kLossGain,
+        // ---- the BENT page (1.1.0)
+        kBFlip, kBHeader, kBWound, kBSled,
+        kBPreEcho, kBSwing, kBBins, kBBend,
         kNumParams
     };
 
@@ -52,7 +59,7 @@ public:
         i.name = "The Lost Hertz";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('G', 'c', 'L', 'h');   // == "uid" in plugin.json
-        i.version = 1000;
+        i.version = 1100;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -132,13 +139,23 @@ public:
         addParam (floatParam  ("decay",      "Verb Decay", 0, 100, 50, "%", 0));
         addParam (floatParam  ("lossGain",   "Loss Gain", -36, 36, 0, "dB", 1));
 
+        // ---- the BENT page (1.1.0): the board after a circuit bender got to it. Plugin-only, appended. ----
+        addParam (floatParam  ("b_flip",    "Bit Flip", 0, 100, 0, "%", 0));     // bodge wire on the frame RAM: bits flip
+        addParam (floatParam  ("b_header",  "Header Hit", 0, 100, 0, "%", 0));   // finger on the sync pins: frames mute / repeat
+        addParam (floatParam  ("b_wound",   "Wound", 0, 100, 0, "%", 0));        // tape on the disc: error bursts, jumps back
+        addParam (floatParam  ("b_sled",    "Sled", 0, 100, 0, "%", 0));         // laser sled pushed by hand: scrubbing, hiss
+        addParam (floatParam  ("b_preecho", "Pre-Echo", 0, 100, 0, "%", 0));     // window line tied low: smear before attacks
+        addParam (floatParam  ("b_swing",   "Swing", 0, 100, 0, "%", 0));        // MUTE pin lifted: skip loops, clicks
+        addParam (choiceParam ("b_bins",    "Bins", { "NORM", "FLIP", "MIRR" }, 0));   // spectrum rewired
+        addParam (boolParam   ("b_bend",    "Bend", false));                     // the master: down = the stock pedal
+
         if (numParams() != kNumParams) mpc::log ("TheLostHertz: parameter count mismatch");
 
         // ---- built-in programs ------------------------------------------------------------------
         addPreset ("Soft Rip", {});
         addPreset ("Burnt CD-R",      { { kLoss, 78 }, { kSpeed, 32 }, { kAlgorithm, 1 }, { kBitrate, 32 }, { kWeighting, 0 }, { kAutoGain, 60 } });
         addPreset ("Dial-Up Radio",   { { kBitrate, 8 }, { kBandwidth, 1 }, { kFilter, 38 }, { kFreq, 1227 }, { kLoss, 30 }, { kSpeed, 55 },
-                                        { kNoise, 22 }, { kNoiseColor, 35 } });
+                                        { kNoise, 22 }, { kNoiseColor, 35 }, { kOutput, 3 } });
         addPreset ("Bad Signal",      { { kPackets, 2 }, { kLoss, 55 }, { kSpeed, 62 }, { kBitrate, 12 }, { kDrop, 14 }, { kPattern, 1 }, { kSpread, 1 } });
         addPreset ("Clock Slip",      { { kMode, 2 }, { kLoss, 72 }, { kSpeed, 80 }, { kPackets, 0 }, { kSpread, 1 }, { kCodec, 0 }, { kVerb, 12 } });
         addPreset ("Frozen Lake",     { { kFreeze, 1 }, { kSpeed, 22 }, { kVerb, 50 }, { kDecay, 72 }, { kLoss, 42 }, { kCodec, 0 }, { kFreezer, 85 } });
@@ -149,8 +166,16 @@ public:
         addPreset ("Slow Tide",       { { kSlow, 1 }, { kLoss, 66 }, { kSpeed, 20 }, { kRampLoss, 1 }, { kBounce, 1 }, { kRampRate, 0.3f },
                                         { kVerb, 25 }, { kCodec, 0 } });
         addPreset ("Voicemail 2003",  { { kBitrate, 6 }, { kBandwidth, 1 }, { kNoise, 15 }, { kNoiseColor, 30 }, { kFilter, 30 }, { kFreq, 1393 },
-                                        { kSlope, 2 }, { kLoss, 10 }, { kLimitThreshold, -12 }, { kLossGain, 6 } });
+                                        { kSlope, 2 }, { kLoss, 10 }, { kLimitThreshold, -12 }, { kLossGain, 6 }, { kOutput, 5 } });
         addPreset ("Skipping Disc",   { { kPackets, 0 }, { kLoss, 60 }, { kSpeed, 45 }, { kCodec, 0 } });
+
+        // ---- BENT programs (1.1.0), appended
+        addPreset ("Bent: Wounded CD",  { { kBBend, 1 }, { kBWound, 70 }, { kBSwing, 30 }, { kLoss, 30 }, { kCodec, 0 } });
+        addPreset ("Bent: Bad Headers", { { kBBend, 1 }, { kBHeader, 60 }, { kBFlip, 25 }, { kBitrate, 24 }, { kLoss, 20 }, { kOutput, -2 } });
+        addPreset ("Bent: Inside Out",  { { kBBend, 1 }, { kBBins, 2 }, { kBPreEcho, 80 }, { kBSled, 35 }, { kLoss, 25 },
+                                          { kCodec, 0 }, { kVerb, 18 } });
+        addPreset ("Bent: Pushed Sled", { { kBBend, 1 }, { kBSled, 75 }, { kBSwing, 20 }, { kBFlip, 15 }, { kAlgorithm, 1 },
+                                          { kBitrate, 20 }, { kLoss, 15 } });
     }
 
     //==============================================================================
@@ -245,6 +270,11 @@ public:
                 else                      std::snprintf (buf, sizeof (buf), "%d ms", (int) std::lround (v));
                 break;
 
+            case kBFlip: case kBHeader: case kBWound: case kBSled: case kBPreEcho: case kBSwing:
+                if (v < 0.5f) std::snprintf (buf, sizeof (buf), "Off");
+                else          std::snprintf (buf, sizeof (buf), "%d %%", (int) std::lround (v));
+                break;
+
             case kRampRate:
                 if (getBool (kRampSync))
                     std::snprintf (buf, sizeof (buf), "%s", lh::SyncTable::rampName (lh::SyncTable::rampIndex (v)));
@@ -329,6 +359,15 @@ private:
         p.stereoMode = getInt (kStereo);
         p.decay = get (kDecay) * 0.01f;
         p.lossGainDb = get (kLossGain);
+
+        p.bend.on = getBool (kBBend);
+        p.bend.flip = get (kBFlip) * 0.01f;
+        p.bend.header = get (kBHeader) * 0.01f;
+        p.bend.wound = get (kBWound) * 0.01f;
+        p.bend.sled = get (kBSled) * 0.01f;
+        p.bend.preEcho = get (kBPreEcho) * 0.01f;
+        p.bend.swing = get (kBSwing) * 0.01f;
+        p.bend.bins = getInt (kBBins);
 
         if (ctx.transport.valid)
         {

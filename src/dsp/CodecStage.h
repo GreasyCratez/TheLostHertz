@@ -29,6 +29,7 @@ struct CodecParams
     float crunchQ     = 1.0f;
     float noise       = 0.0f;    // 0..1 gated noise added before the encoder
     float noiseColor  = 0.5f;    // 0 brown .. 1 white
+    float bitFlip     = 0.0f;    // BENT Bit Flip (0 while BEND is down): random bits of each packet flip before decoding
 };
 
 struct RegenParams
@@ -88,6 +89,8 @@ public:
         outBuf.assign ((size_t) kFrame * 2, 0.0f);
         history.assign ((size_t) kHistory * kMaxPacket, 0);
         lastGood.assign ((size_t) kMaxPacket, 0);
+        flipBuf.assign ((size_t) kMaxPacket, 0);
+        brng.seed (0xF11BF11Bu);
         pad[0].prepare (maxLookahead + 8);
         pad[1].prepare (maxLookahead + 8);
         ready = true;
@@ -288,6 +291,24 @@ private:
                 state = 1;
         }
 
+        // ---- BENT Bit Flip: a copy of the packet with some payload bits flipped (the TOC byte is left alone)
+        if (p.bitFlip > 0.0f && data != nullptr && len > 1)
+        {
+            const float x = clampf (p.bitFlip, 0.0f, 1.0f);
+            if (brng.uni() < x)
+            {
+                std::memcpy (flipBuf.data(), data, (size_t) len);
+                const int flips = 1 + (int) (x * x * 6.0f);
+                for (int f = 0; f < flips; ++f)
+                {
+                    const uint32_t r = brng.next();
+                    const int byte = 1 + (int) ((r >> 3) % (uint32_t) (len - 1));
+                    flipBuf[(size_t) byte] ^= (unsigned char) (1u << (r & 7u));
+                }
+                data = flipBuf.data();
+            }
+        }
+
         // ---- decode (a null packet asks the decoder to conceal the gap)
         const int got = (int) opus_decode_float (dec, data, data != nullptr ? len : 0, outBuf.data(), kFrame, 0);
         if (got < kFrame)
@@ -309,7 +330,7 @@ private:
     int lookahead[2] = { 0, 0 }, maxLookahead = 0;
 
     std::vector<float> inBuf, outBuf;
-    std::vector<unsigned char> history, lastGood;
+    std::vector<unsigned char> history, lastGood, flipBuf;
     int histLen[kHistory] = {};
     int fill = 0, histHead = 0, histCount = 0, lastGoodLen = 0;
     int lastBitrate = -1, lastBandwidth = -1, activeAlgo = -1;
@@ -322,6 +343,7 @@ private:
     float drift = 0.5f, driftTarget = 0.5f;
     int driftCount = 0;
     Rng rng;
+    Rng brng;   // BENT only: never touches the stock sequence above
 };
 
 //==============================================================================
@@ -462,7 +484,7 @@ private:
         if (! active) return;
 
         CodecParams q = p;
-        q.drop = 0.0f; q.disorder = 0.0f; q.crunchDb = 0.0f; q.noise = 0.0f;
+        q.drop = 0.0f; q.disorder = 0.0f; q.crunchDb = 0.0f; q.noise = 0.0f; q.bitFlip = 0.0f;
 
         const float target = std::max ((float) kChunk + 2.0f, rg.timeSamples / (float) factor - (float) regen.latency());
         if (echoDelay < (float) kChunk + 2.0f) echoDelay = target;

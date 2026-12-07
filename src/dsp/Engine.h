@@ -44,6 +44,9 @@ struct EngineParams
     int weighting = 1, stereoMode = 0;
     float rampRate = 0.5f;
 
+    // ---- BENT page
+    BendParams bend;
+
     // ---- host transport
     double bpm = 120.0, ppq = 0.0;
     bool playing = false;
@@ -115,6 +118,7 @@ public:
         reverb.prepare (sr);
         limiter.prepare (sr);
         gate.prepare (sr);
+        skip.prepare (sr);
 
         const int maxLatency = (1 << 14) + (codecAvailable ? codec.latency() : 0);
         dry[0].prepare (maxLatency + kChunk + 16);
@@ -131,6 +135,10 @@ public:
         reverb.reset();
         limiter.reset();
         gate.reset();
+        skip.reset();
+        prevBend = false;
+        guardIn = guardOut = 0.0f;
+        guardGain = 1.0f;
         dry[0].clear();
         dry[1].clear();
         primed = false;
@@ -202,6 +210,16 @@ private:
 
     void processChunk (float* L, float* R, int n, const EngineParams& p) noexcept
     {
+        // ---- BENT: everything it holds is let go when BEND goes down
+        if (prevBend && ! p.bend.on)
+        {
+            spectral.bendReset();
+            skip.reset();
+            guardIn = guardOut = 0.0f;
+            guardGain = 1.0f;
+        }
+        prevBend = p.bend.on;
+
         // ---- latency-affecting switches are changed under a short fade
         const bool wantCodec = p.codecOn && codecAvailable;
         if (fadeTarget > 0.5f && (p.slow != activeSlow || wantCodec != activeCodec))
@@ -283,6 +301,7 @@ private:
         sp.autoGain = p.autoGain;
         sp.stereoMode = p.stereoMode;
         sp.spread = p.spread;
+        sp.bend = p.bend;
         spectral.process (wl, wr, n, sp);
 
         // ---- codec + regen
@@ -301,6 +320,7 @@ private:
             cp.crunchQ = 0.35f * std::pow (20.0f, 1.0f - clampf (p.crunchWidth, 0.0f, 1.0f));   // wide .. narrow
             cp.noise = p.noise;
             cp.noiseColor = p.noiseColor;
+            cp.bitFlip = p.bend.on ? p.bend.flip : 0.0f;
 
             RegenParams rg;
             rg.mix = p.regen;
@@ -310,10 +330,22 @@ private:
                 timeMs = SyncTable::regenBeats (SyncTable::regenIndex (p.regenTimeMs)) * 60000.0f / (float) p.bpm;
             rg.timeSamples = clampf (timeMs, 30.0f, 2000.0f) * 0.001f * sampleRate;
 
+            float eBefore = 0.0f;
+            const bool guard = p.bend.on && p.bend.feedsCodec();
+            if (guard)
+                for (int i = 0; i < n; ++i) eBefore += wl[i] * wl[i] + wr[i] * wr[i];
+
             gCodec.set (G, n, primed);
             codec.process (wl, wr, n, cp, rg, gCodec.start(), gCodec.next);
             gCodec.done();
+
+            if (guard)
+                bendGuard (wl, wr, n, eBefore);
         }
+
+        // ---- BENT Swing: the lifted MUTE pin (skip loops), after the codec
+        if (p.bend.on)
+            skip.process (wl, wr, n, p.bend.swing);
 
         // ---- loss gain, limiter, gate
         gLoss.set (dbToGain (p.lossGainDb), n, primed);
@@ -376,6 +408,26 @@ private:
         }
     }
 
+    /** BENT only: the voice codec can answer scrubbed or bit-flipped input with bursts far louder than what went
+        in. This keeps the codec's output within +4.5 dB (energy, ~150 ms average) of its input while BEND is up. */
+    void bendGuard (float* wl, float* wr, int n, float eBefore) noexcept
+    {
+        float eAfter = 0.0f;
+        for (int i = 0; i < n; ++i) eAfter += wl[i] * wl[i] + wr[i] * wr[i];
+        const float c = std::min (1.0f, (float) n / (0.15f * sampleRate));
+        guardIn += c * (eBefore / (float) n - guardIn);
+        guardOut += c * (eAfter / (float) n - guardOut);
+        const float allowed = 2.8f * guardIn + 1.0e-12f;
+        const float target = guardOut > allowed ? std::sqrt (allowed / guardOut) : 1.0f;
+        // duck quickly, recover slowly
+        const float next = target < guardGain ? guardGain + 0.5f * (target - guardGain)
+                                              : guardGain + std::min (1.0f, (float) n / (0.3f * sampleRate)) * (target - guardGain);
+        const float step = (next - guardGain) / (float) n;
+        float g = guardGain;
+        for (int i = 0; i < n; ++i) { g += step; wl[i] *= g; wr[i] *= g; }
+        guardGain = next;
+    }
+
     void applyRamping (float* knob, int n, const EngineParams& p) noexcept
     {
         const bool on[numModTargets] = { p.rampFilter, p.rampFreq, p.rampSpeed, p.rampLoss, p.rampVerb };
@@ -424,6 +476,7 @@ private:
     LoFiReverb reverb;
     Limiter limiter;
     Gate gate;
+    SkipLoop skip;
     DelayLine dry[2];
     OnePole engageSmooth;
     Ramped gIn, gFeed, gVerb, gCodec, gLoss, gGate, gWet, gDry, gOut;
@@ -433,5 +486,7 @@ private:
     float fadeGain = 1.0f, fadeTarget = 1.0f, fadeStep = 0.01f;
     float rampPhase = 0.0f, rampProgress = 1.0f;
     bool prevEngage = true, prevAny = false, prevBounce = false;
+    bool prevBend = false;
+    float guardIn = 0.0f, guardOut = 0.0f, guardGain = 1.0f;
 };
 } // namespace lh

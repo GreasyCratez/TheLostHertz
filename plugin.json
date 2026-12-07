@@ -1,7 +1,7 @@
 {
   "name": "The Lost Hertz",
   "manufacturer": "GreasyCratez",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "format": "vst2",
   "kind": "effect",
   "uid": "GcLh",
@@ -21,7 +21,7 @@
   ],
   "file32": "VST/the-lost-hertz-arm32.so",
   "file64": "VST/the-lost-hertz-arm64.so",
-  "description": "Data-loss effect: spectral compression artifacts, dropped and repeated packets, a band filter, a grainy reverb and a spectral freeze, plus a real low-bitrate codec stage.",
+  "description": "Data-loss effect: spectral compression artifacts, dropped and repeated packets, a band filter, a grainy reverb and a spectral freeze, plus a real low-bitrate codec stage and a circuit-bent BENT page.",
   "author": "GreasyCratez",
   "license": "MIT"
 }
