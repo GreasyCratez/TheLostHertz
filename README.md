@@ -117,7 +117,7 @@ It runs the engine tests, builds native + arm32 + arm64 with Zig, writes the ski
 Found a bug? Open an issue here with the plugin version, your MPC model and MPC OS version.
 Anything else: [support@greasy.wtf](mailto:support@greasy.wtf). Announcements:
 [X @GreasyCratez](https://x.com/GreasyCratez) and [Instagram @greasy.wtf](https://instagram.com/greasy.wtf).
-All GreasyCratez plugins: [greasy.wtf/?Cratez](https://greasy.wtf/?Cratez).
+All GreasyCratez plugins: [greasy.wtf/cratez](https://greasy.wtf/cratez).
 
 ## Licence
 
