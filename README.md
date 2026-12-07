@@ -126,6 +126,7 @@ solder mask, a bitten heart in the copper, REV GC-5.
 |---|---|---|---|
 | 1.0.0 | MPC Key 61 | 3.10.1.12 | 2026-12-05 |
 | 1.1.0 | MPC Key 61 | 3.10.1.12 | 2026-12-06 |
+| 1.1.1 | MPC Key 61 | 3.10.1.12 | 2026-12-06 |
 
 The same list is in [tested.json](tested.json). It was not tested on a 64-bit MPC or on an MPC Sample.
 

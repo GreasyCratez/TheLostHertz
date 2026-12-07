@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "the-lost-hertz",
+  "kind": "effect",
+  "style": "lofi-tape",
+  "family": "Lo-fi",
+  "tags": ["lo-fi", "glitch", "codec", "freeze", "pedal-style"],
+  "clap": ["audio-effect", "glitch", "distortion", "stereo"],
+  "vst3": "Fx|Distortion"
+}
