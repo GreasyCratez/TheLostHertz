@@ -18,6 +18,7 @@
 // New parameters go at the end.
 
 #include "mpc_plugin.h"
+#include "gc_preset_report.h"   // the MPC's knobs follow a preset pick
 #include "dsp/Engine.h"
 
 #include <initializer_list>
@@ -59,7 +60,7 @@ public:
         i.name = "The Lost Hertz";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('G', 'c', 'L', 'h');   // == "uid" in plugin.json
-        i.version = 1100;
+        i.version = 11020;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -385,4 +386,4 @@ private:
     float bufR[kScratch] = {};
 };
 
-MPC_PLUGIN_ENTRY (TheLostHertz)
+GC_PLUGIN_ENTRY(TheLostHertz)
