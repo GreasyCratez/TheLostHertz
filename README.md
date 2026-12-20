@@ -127,6 +127,10 @@ solder mask, a bitten heart in the copper, REV GC-5.
 | 1.0.0 | MPC Key 61 | 3.10.1.12 | 2026-12-05 |
 | 1.1.0 | MPC Key 61 | 3.10.1.12 | 2026-12-06 |
 | 1.1.1 | MPC Key 61 | 3.10.1.12 | 2026-12-06 |
+| 1.1.2 | MPC Key 61 | 3.10.1.12 | 2026-12-12 |
+| 1.1.3 | MPC Key 61 | 3.11.0.12 | 2026-12-20 |
+
+1.1.3 is the Greasy.wtf mark on the BENT page only (nothing else changed since 1.1.2, which ran on the Key 61 on 2026-12-12).
 
 The same list is in [tested.json](tested.json). It was not tested on a 64-bit MPC or on an MPC Sample.
 
@@ -175,6 +179,7 @@ MIT, Copyright (c) 2026 GreasyCratez ([LICENSE](LICENSE)).
 
 ## Changes
 
+* **1.1.3** (2026-12-20): BENT page: the Greasy.wtf mark replaces the old crate logo. Sound, parameters, Q-Links unchanged.
 * **1.1.2** (2026-12-12): picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged.
 * **1.1.1** (2026-12-06): Level-matched: switching it on no longer jumps in volume against the dry signal (Output +3 dB on Dial-Up Radio, +5 on Voicemail 2003, -3 to -2 on Bent: Bad Headers).
 * **1.1.0** (2026-12-05): the BENT page (F5): eight parameters appended at the end (Bit Flip, Header Hit, Wound,

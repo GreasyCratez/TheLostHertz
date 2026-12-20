@@ -60,7 +60,7 @@ public:
         i.name = "The Lost Hertz";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('G', 'c', 'L', 'h');   // == "uid" in plugin.json
-        i.version = 11020;
+        i.version = 11030;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
