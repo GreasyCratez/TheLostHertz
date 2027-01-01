@@ -7,17 +7,22 @@ One layout, written once here, produces everything:
 
     <skins dir>/TUI.json        the five pages (PEDAL, HIDDEN, CODEC, DIPS, BENT) and every control on them
     <skins dir>/Q-Links.json    which parameter each Q-Link knob drives on each page
-    <skins dir>/*.png           the artwork, copied from skin-art/, plus the BENT page drawn here
+    <skins dir>/*.png           the pictures: cut from the 3D bake, plus pointers, captions and the BENT page drawn here
     <preview dir>/*.png         each page at default settings (BENT with some bends up), with its Q-Link frames
                                 (not shipped)
 
-The artwork in skin-art/ (page backgrounds with the printed labels, film-strip knobs, levers, switches, captions) is
-finished art. This script does not draw it: it checks that every image the layout uses is there and copies it.
 tools/build_all.py writes <build/params.json> (the host simulator's parameter dump) before it runs this script.
 
 The look: a pink pedal face with pale knobs, hex-nut lever switches and two footswitches on the left, and a dark
 panel of hidden options on the right. PEDAL and HIDDEN are the same screen. They differ only in which controls the
 Q-Link knobs drive.
+
+1.2.0: the pedal, the deck and the CODEC / DIPS panels are 3D objects rendered in Blender, lying on a butcher-block desk.
+tools/chassis/ holds the bake: desk.png (render_desk.py), <object>_base.png (an object without its moving parts) and
+<object>_<0|1|2>.png (the moving parts in each position). tools/render_pedal.py tells how to bake again; --layout writes
+what it needs. A knob is part of the plate and only its pointer is live; every other control is a patch of the render.
+The layout below is still written in the coordinates of the 1.0.0 art (skin-art/, kept as the wordmark's source), which
+the Fit class maps to the screen.
 
 BENT (1.1.0) is the family's circuit-bent board, drawn in code by tools/bent_board.py (the shared GreasyCratez file,
 kept identical to MoodRing's master) from tools/bent_spec.py (this board's parts, notes, maroon mask, bitten heart,
@@ -28,6 +33,7 @@ bent_board.py names (Bahnschrift, Consolas), so the BENT art is drawn on Windows
 
 import argparse
 import json
+import math
 import os
 import shutil
 import sys
@@ -39,8 +45,10 @@ sys.path.insert(0, HERE)
 sys.path.insert(1, os.path.join(SDK, "tools"))   # gen_ui (bent_board.tui_page builds its widgets with it)
 
 import bent_board  # noqa: E402  the BENT page: the family's shared board
+import face_paint  # noqa: E402  the print on the 3D objects, captions, ON / OFF words
+import gc_mark     # noqa: E402  the Greasy.wtf mark (face_paint.py stamps it on the panels)
+import geom3d      # noqa: E402  the cameras: screen pixels <-> places on the 3D objects
 import bent_spec   # noqa: E402  what is on The Lost Hertz's board (and its two-column layout)
-ART = os.path.join(PROJ, "skin-art")
 FONT = os.path.join(HERE, "fonts", "BarlowSemiCondensed-SemiBold.ttf")
 
 BG = "ff14161a"          # behind the panels
@@ -138,17 +146,182 @@ def overlay(kind, data_pairs, colour=BG):
 # --------------------------------------------------------------------------------------------
 
 KNOBS = {
-    #        film strip        knob  name: offset, height, size   pill: offset, w, h   theme   value colour
-    "face": ("knob_big.png",   108,  (3, 22, 22),                 (27, 104, 24),       "face", VALUE_FACE),
-    "bay":  ("knob_bay.png",    80,  (3, 22, 19),                 (27, 100, 24),       "face", VALUE_FACE),
-    "hid":  ("knob_small.png",  92,  (2, 20, 19),                 (24, 100, 22),       "hid",  VALUE_HID),
+    #       size (art px), skirt radius as a share of it, name: offset, height, size   pill: offset, w, h   theme   value colour
+    "face": (108, 0.441, (4, 22, 22), (28, 104, 24), "face", VALUE_FACE),
+    "bay":  (80, 0.413, (4, 22, 20), (27, 100, 24), "face", VALUE_FACE),
+    "hid":  (92, 0.424, (3, 20, 20), (24, 100, 22), "hid", VALUE_HID),
 }
-SWITCHES = {"face": ("sw_face_on.png", "sw_face_off.png", "face"), "hid": ("sw_hid_on.png", "sw_hid_off.png", "hid")}
 LEVER = (72, 52)
 SWITCH = (84, 40)
 FOOT = (96, 112)
 DIP = (52, 124)
 MARGIN = 4      # gap between a Q-Link group's cells and its highlight rectangle
+
+# --------------------------------------------------------------------------------------------
+# The desk. Panels are (x, y, w, h): where they are in the 1.0.0 art, and where they lie on the page.
+# --------------------------------------------------------------------------------------------
+
+CHASSIS = os.path.join(HERE, "chassis")
+DESK = os.path.join(CHASSIS, "desk.png")
+LAYOUT = os.path.join(CHASSIS, "layout.json")     # what was baked: this layout, as face_paint.py / render_pedal.py read it
+DESK_COLOUR = "ff5e4330"   # behind the desk, so a late image never flashes grey
+K = 0.94                   # art pixels -> screen pixels
+EDGE = 6                   # Q-Link frames stay this far inside an object's top face (4 at its near edge)
+# (panel in art coordinates, where it lies on the screen, top face of the 3D object that carries it: geom3d.SURFACES)
+PEDAL_PANELS = [((12, 8, 606, 612), (21, 5, 587, 576), "pedal"), ((628, 8, 640, 612), (635, 23, 619, 576), "deck")]
+CODEC_PANEL = [((12, 8, 1256, 612), (26, 26, 1228, 576), "codec")]
+DIPS_PANEL = [((12, 8, 1256, 612), (26, 26, 1228, 576), "dips")]
+
+
+def sz(v):
+    return int(round(v * K))
+
+
+class Fit:
+    """Maps a point or a rectangle of the art onto the panel as it lies on the desk."""
+
+    def __init__(self, panels):
+        self.panels = panels
+
+    def panel(self, x):
+        for src, dst, _ in self.panels:
+            if x < src[0] + src[2] + 5:
+                return src, dst
+        return self.panels[-1][:2]
+
+    def surface(self, px):
+        """The 3D object under this screen column."""
+        for _, _, name in self.panels:
+            x, _, w, _ = geom3d.SURFACES[name][0]
+            if px <= x + w + 8:
+                return name
+        return self.panels[-1][2]
+
+    def point(self, x, y, ref=None):
+        src, dst = self.panel(x if ref is None else ref)
+        return (dst[0] + (x - src[0]) * dst[2] / src[2], dst[1] + (y - src[1]) * dst[3] / src[3])
+
+    def cell(self, cell):
+        x, y, w, h = cell
+        x0, y0 = self.point(x, y, x + w / 2)
+        x1, y1 = self.point(x + w, y + h, x + w / 2)
+        return (int(round(x0)), int(round(y0)), int(round(x1 - x0)), int(round(y1 - y0)))
+
+    def frame(self, rect):
+        """A Q-Link frame: mapped, and kept inside its panel's border."""
+        x, y, w, h = rect
+        dst = geom3d.SURFACES[self.surface(self.point(x + w / 2, y)[0])][0]
+        x0, y0 = self.point(x, y, x + w / 2)
+        x1, y1 = self.point(x + w, y + h, x + w / 2)
+        x0, y0 = max(int(round(x0)), dst[0] + EDGE), max(int(round(y0)), dst[1] + EDGE)
+        x1 = min(int(round(x1)), dst[0] + dst[2] - EDGE)
+        y1 = min(int(round(y1)), dst[1] + dst[3] - 4)
+        return [x0, y0, x1 - x0, y1 - y0]
+
+
+CAMS = {name: geom3d.Cam(name) for name in geom3d.SURFACES}
+
+
+def pointer_strip(cam, c, r):
+    """The dark pointer of a knob whose skirt stands at screen point c with radius r (pixels): the knob itself is part of
+    the rendered plate, this strip lies on its flat top, turned in the plate's own perspective.
+    Returns (strip, [x, y, w, h] on the screen)."""
+    from PIL import Image, ImageChops, ImageDraw
+    ss = 6
+    x, y = cam.unproject(*c)
+    ri = r / cam.scale(*c)
+    z = cam.h + geom3d.KNOB_H * ri
+    cap = geom3d.CAP_R * ri
+    o = cam.project(x, y, z)
+    ex = [b - a for a, b in zip(o, cam.project(x + cap, y, z))]
+    ey = [b - a for a, b in zip(o, cam.project(x, y + cap, z))]
+    half = int(r * geom3d.CAP_R) + 3
+    x0, y0 = int(round(o[0])) - half, int(round(o[1])) - half
+    size = 2 * half
+    ox, oy = (o[0] - x0) * ss, (o[1] - y0) * ss
+    strip = Image.new("RGBA", (size, size * KNOB_FRAMES), (0, 0, 0, 0))
+
+    def bar(t, r0, r1, wide, dx=0.0, dy=0.0):
+        m = Image.new("L", (size * ss, size * ss), 0)
+        d = ImageDraw.Draw(m)
+        ca, sa = math.cos(t), math.sin(t)
+        pts = []
+        for k in range(25):                                # a bar with round ends, in cap units
+            for_end = k < 13
+            b = math.pi * (k if for_end else k - 1) / 12.0
+            u, v = (wide * math.cos(b), (r1 if for_end else r0) + wide * math.sin(b))
+            cx, cy = u * ca + v * sa, -u * sa + v * ca     # t = 0 points up, clockwise
+            pts.append((ox + ss * (cx * ex[0] + cy * ey[0] + dx), oy + ss * (cx * ex[1] + cy * ey[1] + dy)))
+        d.polygon(pts, fill=255)
+        return m.resize((size, size), Image.BOX)
+
+    for i in range(KNOB_FRAMES):
+        t = math.radians(-135 + 270.0 * i / (KNOB_FRAMES - 1))
+        ink = bar(t, 0.16, 0.86, 0.062)
+        lip = ImageChops.subtract(bar(t, 0.16, 0.86, 0.062, 0.9, 1.1), ink)      # the far wall of the groove catches the light
+        frame = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+        frame.putalpha(lip.point(lambda v: v * 200 // 255))
+        line = Image.new("RGBA", (size, size), (58, 8, 32, 255))
+        line.putalpha(ink)
+        frame.alpha_composite(line)
+        strip.paste(frame, (0, i * size))
+    return strip, [x0, y0, size, size]
+
+
+def plate(surface, state):
+    from PIL import Image
+    return Image.open(os.path.join(CHASSIS, "%s_%s.png" % (surface, state))).convert("RGBA")
+
+
+def page_images(skin, pages):
+    """Every image of PEDAL, HIDDEN, CODEC and DIPS as it ships: {file name: PIL image}."""
+    from PIL import Image
+    images, plates = {}, {}
+    for _, page, _ in pages:
+        if page.background in images:
+            continue
+        im = Image.open(DESK).convert("RGBA")
+        for _, _, surface in page.fit.panels:
+            im.alpha_composite(plate(surface, "base"))
+        images[page.background] = im.convert("RGB")
+        for part in page.parts:
+            if part["kind"] == "knob":
+                continue
+            x, y, w, h = part["patch"]
+            for k, file in enumerate(part["files"]):
+                key = (part["surface"], part["states"][k])
+                if key not in plates:
+                    plates[key] = Image.open(DESK).convert("RGBA")
+                    plates[key].alpha_composite(plate(*key))
+                crop = plates[key].crop((x, y, x + w, y + h)).convert("RGB")
+                crop = face_paint.live_print(crop, part, k)
+                crop.putalpha(changed(crop, images[page.background].crop((x, y, x + w, y + h)), {"foot": 1, "toggle": 9}.get(part["kind"], 4)))
+                if "strip" in part:
+                    sheet = images.setdefault(part["strip"], Image.new("RGBA", (w, h * len(part["files"]))))
+                    sheet.paste(crop, (0, k * h))
+                else:
+                    images[file] = crop
+    for file, spec in skin.sprites.items():
+        if spec["kind"] == "pointer":
+            images[file] = spec["image"]
+        elif spec["kind"] == "caption":
+            images[file] = face_paint.caption(spec)
+    return images
+
+
+def changed(picture, rest, n):
+    """The mask of a part's picture: solid where it differs from the plate at rest, clear where it does not, so the plate's
+    own paint shows there and no patch can be seen. It also fades over the last n pixels."""
+    from PIL import Image, ImageChops, ImageFilter
+    r, g, b = ImageChops.difference(picture.convert("RGB"), rest.convert("RGB")).split()
+    d = ImageChops.lighter(ImageChops.lighter(r, g), b).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
+    w, h = picture.size
+    a = d.load()
+    out = Image.new("L", (w, h))
+    out.putdata([int(255 * min(1.0, max(0.0, (a[x, y] - 4) / 7.0), (min(x, y, w - 1 - x, h - 1 - y) + 1) / float(n + 1)))
+                 for y in range(h) for x in range(w)])
+    return out
+
 
 OVERLAY_ACTIONS = {
     "knob": "knob overlay", "bipolar": "knob overlay bipolar", "menu": "menu overlay",
@@ -195,14 +368,22 @@ class Skin:
 
 
 class Page:
-    def __init__(self, skin, background):
+    def __init__(self, skin, background, panels):
+        self.fit = Fit(panels)
         self.skin = skin
         self.background = background
         self.entries = [entry("background", "Image", {"version": 2, "imageType": "Regular", "colour": "0", "image": background},
                               (0, 0, 1280, 628))]
+        self.parts = []       # the 3D hardware: knobs, toggles, slides, footswitches, DIP switches
         self.art = []         # baked into the background
         self.mock = []        # drawn on top for the preview only
         self.cells = {}       # parameter name -> its cell rectangle
+
+    def part(self, kind, name, c, **spec):
+        """Stand a piece of hardware on the object under screen point c; with patch= its live pictures are cut there."""
+        part = dict(kind=kind, name=name, surface=self.fit.surface(c[0]), c=[round(c[0], 2), round(c[1], 2)], **spec)
+        self.parts.append(part)
+        return part
 
     def bake(self, kind, **spec):
         self.art.append(dict(t=kind, **spec))
@@ -211,109 +392,134 @@ class Page:
         rects = [self.cells[n] for n in names if n]
         x0, y0 = min(r[0] for r in rects), min(r[1] for r in rects)
         x1, y1 = max(r[0] + r[2] for r in rects), max(r[1] + r[3] for r in rects)
-        return [x0 - MARGIN, y0 - MARGIN, x1 - x0 + 2 * MARGIN, y1 - y0 + 2 * MARGIN]
+        return self.fit.frame([x0 - MARGIN, y0 - MARGIN, x1 - x0 + 2 * MARGIN, y1 - y0 + 2 * MARGIN])
 
     def _place(self, name, comp, cell):
+        """cell is in the art's coordinates; the control goes where that cell lies on the desk."""
         self.cells[name] = list(cell)
-        self.entries.append(entry(name, comp, {"version": 1, "handleName": "Data"}, cell,
+        self.entries.append(entry(name, comp, {"version": 1, "handleName": "Data"}, self.fit.cell(cell),
                                   [("Data", "Parameter %d" % self.skin.index[name])], focus="Yes", invalid="Hide"))
 
     def knob(self, name, label, cell, style, pad=0, menu=False):
         """cell = (x, y, w, h); the knob sits `pad` below the cell top, its name and value pill under it."""
-        strip, size, (name_off, name_h, name_size), (pill_off, pill_w, pill_h), theme, value_colour = KNOBS[style]
-        x, y, w, h = cell
+        size, share, (name_off, name_h, name_size), (pill_off, pill_w, pill_h), theme, value_colour = KNOBS[style]
+        ax, ay, aw, ah = cell
+        x, y, w, h = self.fit.cell(cell)
+        r = size * K * share
+        size, pad, name_off, pill_off = sz(size), sz(pad), sz(name_off), sz(pill_off)
+        pill_w, pill_h = sz(pill_w), sz(pill_h)
         par = self.skin.p(name)
         bipolar = par["display"].strip() == "0.0 dB" and abs(par["default"] - 0.5) < 0.01
         variant = "menu" if menu else ("bipolar" if bipolar else "knob")
-        self.skin.sprite(strip, kind="knob", size=size, frames=KNOB_FRAMES)
-        kx, pill = (w - size) / 2, ((w - pill_w) / 2, pad + size + pill_off, pill_w, pill_h)
+        pill = ((w - pill_w) / 2, pad + size + pill_off, pill_w, pill_h)
+        # the skirt stands low in its square: the cap leans up the screen by its height
+        c = (x + w / 2, y + pad + size - r - 1)
+        part = self.part("knob", name, c, r=round(r, 2))
+        cam = CAMS[part["surface"]]
+        if cam.persp:
+            strip = "ptr_%s.png" % slug(name)
+            image, rect = pointer_strip(cam, c, r)
+        else:                                          # no perspective: one strip serves every knob of this size
+            strip = "ptr_%s%s.png" % (style, "_half" if w % 2 else "")
+            image, rect = pointer_strip(cam, c, r)
+        self.skin.sprite(strip, kind="pointer", image=image)
+        px, py = rect[0] - x, rect[1] - y
 
         def build():
             knob = {"version": 2, "knobType": "FilmStrip", "filmStrip": strip, "numFrames": KNOB_FRAMES, "invert": False, "handleName": "Data"}
             return component(touch_actions(OVERLAY_ACTIONS[variant]),
-                             [focus_ring(w, h), entry("knob", "Knob", knob, (kx, pad, size, size)),
-                              entry("value", "Label", value_label(value_colour, 20), pill)])
+                             [focus_ring(w, h), entry("knob", "Knob", knob, (px, py, rect[2], rect[3])),
+                              entry("value", "Label", value_label(value_colour, 22), pill)])
 
-        self._place(name, self.skin.define("knob_%s_%dx%d_%d_%s" % (style, w, h, pad, variant), build), cell)
-        cx, cy = x + w / 2, y + pad + size / 2
-        compact = size <= 92
-        self.bake("ticks", c=[cx, cy], radius=size / 2 + (4 if compact else 7), compact=compact,
-                  steps=len(par["choices"]) if par["kind"] == "choice" else 0, theme=theme)
+        self._place(name, self.skin.define("knob_%s_%dx%d_%d_%s_%d_%d_%s" % (style, w, h, pad, variant, px, py, strip[4:-4]), build), cell)
+        self.bake("ticks", c=list(c), radius=r, steps=len(par["choices"]) if par["kind"] == "choice" else 0, theme=theme)
         self.bake("label", r=[x, y + pad + size + name_off, w, name_h], text=label, size=name_size, theme=theme)
         self.bake("pill", r=[x + pill[0], y + pill[1], pill_w, pill_h], theme=theme)
-        self.mock.append(dict(sprite=strip, frames=KNOB_FRAMES, frame=round(par["default"] * (KNOB_FRAMES - 1)),
-                              r=[x + kx, y + pad, size, size]))
+        self.mock.append(dict(sprite=strip, frames=KNOB_FRAMES, frame=round(par["default"] * (KNOB_FRAMES - 1)), r=rect))
         self.mock.append(dict(text=par["display"], r=[x + pill[0], y + pill[1], pill_w, pill_h], theme=theme))
 
     def lever(self, name, label, cell, captions, theme, caption_width, pad=0, label_size=20, caption_size=15.5):
-        x, y, w, h = cell
+        ax, ay, aw, ah = cell
+        x, y, w, h = self.fit.cell(cell)
         par = self.skin.p(name)
         n = len(captions)
         assert n == len(par["choices"]) or (par["kind"] == "bool" and n == 2), name
-        assert n * (caption_width + 2) <= w, "captions of %s are wider than its cell" % name
-        strip = self.skin.sprite("lever%d.png" % n, kind="lever", w=LEVER[0], h=LEVER[1], positions=n)
-        lx = (w - LEVER[0]) / 2
+        assert n * (caption_width + 2) <= aw, "captions of %s are wider than its cell" % name
+        strip = self.skin.sprite("tog_%s.png" % slug(name), kind="patch")
+        lx = w // 2 - 48                                 # room for the bat's shadow, to the right and below (the captions lie on top)
+        lw, lh = min(138, w - lx - 2), sz(LEVER[1]) + 24
+        art_pad, pad = pad, sz(pad)
+        self.part("toggle", name, (x + w / 2, y + pad + 31), n=n, patch=[x + lx, y + pad - 1, lw, lh], strip=strip,
+                  files=list(range(n)), states=["0", "1", "2"] if n == 3 else ["0", "2"])
 
         def build():
             lever = {"version": 3, "knobType": "FilmStrip", "filmStrip": strip, "numFrames": n, "invert": False,
                      "dragOrientation": "Horizontal", "handleName": "Data"}
-            return component(touch_actions("menu overlay"), [focus_ring(w, h), entry("lever", "Knob", lever, (lx, pad) + LEVER)])
+            return component(touch_actions("menu overlay"), [focus_ring(w, h), entry("lever", "Knob", lever, (lx, pad - 1, lw, lh))])
 
-        self._place(name, self.skin.define("lever%d_%dx%d_%d" % (n, w, h, pad), build), cell)
+        self._place(name, self.skin.define("lever_%s" % slug(name), build), cell)
         current = round(par["default"] * (n - 1))
-        self.mock.append(dict(sprite=strip, frames=n, frame=current, r=[x + lx, y + pad, LEVER[0], LEVER[1]]))
+        self.mock.append(dict(sprite=strip, frames=n, frame=current, r=[x + lx, y + pad - 1, lw, lh]))
 
         handle = "Parameter %d" % self.skin.index[name]
         cx = x + w / 2
         for i, text in enumerate(captions):
-            slug = "".join(ch if ch.isalnum() else "_" for ch in text.lower())
-            files = [self.skin.sprite("cap_%s%d_%s_%s.png" % (theme, caption_width, slug, state), kind="caption", w=caption_width, h=24,
+            files = [self.skin.sprite("cap_%s%d_%s_%s.png" % (theme, caption_width, slug(text), state), kind="caption", w=caption_width, h=24,
                                       text=text, size=caption_size, on=(state == "on"), theme=theme) for state in ("on", "off")]
-            r = [cx + (i - (n - 1) / 2) * (caption_width + 2) - caption_width / 2, y + pad + LEVER[1] + 3, caption_width, 24]
+            mid = self.fit.point(ax + aw / 2 + (i - (n - 1) / 2) * (caption_width + 2), ay, ax + aw / 2)[0]
+            r = [int(round(mid - sz(caption_width) / 2)), y + pad + sz(LEVER[1]) + sz(3), sz(caption_width), sz(24)]
             self.entries.append(entry("%s %d" % (name, i), "Button", button(files[0], files[1], handle, i, n), r))
             self.mock.append(dict(sprite=files[0] if i == current else files[1], r=r))
-        self.bake("label", r=[x, y + pad + LEVER[1] + 29, w, 22], text=label, size=label_size, theme=theme)
+        self.bake("label", r=[x, y + sz(art_pad + LEVER[1] + 29), w, 22], text=label, size=label_size, theme=theme)
 
-    def _toggle(self, name, label, cell, kind, size, on, off, pad, theme, label_gap, label_size):
-        x, y, w, h = cell
+    def _toggle(self, name, label, cell, kind, size, base, pad, theme, label_gap, label_size, grow=(0, 0), **spec):
+        """An on / off part. size: its picture (art px), base: where the hardware stands below the picture's top (px)."""
+        x, y, w, h = self.fit.cell(cell)
         par = self.skin.p(name)
-        bx = (w - size[0]) / 2
+        size, pad = (sz(size[0]), sz(size[1])), sz(pad)
+        iw, ih = size[0] + 2 * grow[0], size[1] + 2 * grow[1]
+        bx, by = int((w - iw) / 2), pad - grow[1]
+        on, off = ("%s_%s_%s.png" % (kind, slug(name), state) for state in ("on", "off"))
+        for file in (on, off):
+            self.skin.sprite(file, kind="patch")
+        self.part(kind, name, (x + w / 2, y + pad + base), patch=[x + bx, y + by, iw, ih], files=[off, on], states=["0", "2"],
+                  theme=theme, **spec)
 
         def build():
             return component(touch_actions("menu overlay", double_click=False),
-                             [focus_ring(w, h), entry("button", "Button", button(on, off), (bx, pad) + size)])
+                             [focus_ring(w, h), entry("button", "Button", button(on, off), (bx, by, iw, ih))])
 
-        self._place(name, self.skin.define("%s_%dx%d_%d" % (kind, w, h, pad), build), cell)
-        self.mock.append(dict(sprite=on if par["default"] >= 0.5 else off, r=[x + bx, y + pad, size[0], size[1]]))
+        self._place(name, self.skin.define("%s_%s" % (kind, slug(name)), build), cell)
+        self.mock.append(dict(sprite=on if par["default"] >= 0.5 else off, r=[x + bx, y + by, iw, ih]))
         self.bake("label", r=[x, y + pad + size[1] + label_gap, w, 22], text=label, size=label_size, theme=theme)
 
-    def switch(self, name, label, cell, style, pad=0, label_size=19):
-        on, off, theme = SWITCHES[style]
-        for file, state in ((on, True), (off, False)):
-            self.skin.sprite(file, kind="switch", w=SWITCH[0], h=SWITCH[1], on=state, theme=theme)
-        self._toggle(name, label, cell, "sw_" + style, SWITCH, on, off, pad, theme, 4, label_size)
+    def switch(self, name, label, cell, theme, pad=0, label_size=19):
+        self._toggle(name, label, cell, "sw", SWITCH, sz(SWITCH[1]) / 2.0, pad, theme, 4, label_size, grow=(14, 6))
 
     def foot(self, name, label, cell):
-        for file, state in (("foot_on.png", True), ("foot_off.png", False)):
-            self.skin.sprite(file, kind="foot", w=FOOT[0], h=FOOT[1], on=state)
-        self._toggle(name, label, cell, "foot", FOOT, "foot_on.png", "foot_off.png", 0, "face", 2, 21)
+        self._toggle(name, label, cell, "foot", FOOT, 67, 0, "face", 3, 21, grow=(7, 0), lamp=11)
 
     def dip(self, name, label, cell):
-        for file, state in (("dip_on.png", True), ("dip_off.png", False)):
-            self.skin.sprite(file, kind="dip", w=DIP[0], h=DIP[1], on=state)
-        self._toggle(name, label, cell, "dip", DIP, "dip_on.png", "dip_off.png", 0, "face", 20, 16)
+        self._toggle(name, label, cell, "dip", DIP, sz(DIP[1]) / 2.0, 0, "face", 20, 15.5, grow=(4, 0))
+
+
+def slug(text):
+    return "".join(ch if ch.isalnum() else "_" for ch in text.lower())
+
+
+def self_r(pg, x, y, w, h):
+    """A rectangle of the art as it lies on the screen."""
+    return list(pg.fit.cell((x, y, w, h)))
 
 
 def pedal_page(skin):
     """The pedal face (left) with the hidden options beside it (right). Used for two tabs."""
-    pg = Page(skin, "bg_pedal.png")
-    pg.bake("panel", r=[12, 8, 606, 612], theme="face")
-    pg.bake("panel", r=[628, 8, 640, 612], theme="hid")
+    pg = Page(skin, "bg_pedal.png", PEDAL_PANELS)
 
     # ---- the pedal face: three columns of knob, knob, lever, footswitch
     cw = 192
-    col = [114 - cw / 2, 315 - cw / 2, 516 - cw / 2]
-    knob1, knob2, lever, foot = (26, 164), (196, 164), (364, 104), (472, 140)
+    col = [117 - cw / 2, 315 - cw / 2, 513 - cw / 2]
+    knob1, knob2, lever, foot = (26, 164), (191, 164), (357, 104), (461, 140)
 
     def cell(x, row):
         return (x, row[0], cw, row[1])
@@ -326,7 +532,7 @@ def pedal_page(skin):
     pg.knob("Global", "GLOBAL", cell(col[1], knob1), "face")
     pg.knob("Speed", "SPEED", cell(col[1], knob2), "face")
     pg.lever("Packets", "PACKETS", cell(col[1], lever), ["REPEAT", "CLEAN", "LOSS"], "face", 62)
-    pg.bake("wordmark", r=[182, 478, 266, 46])
+    pg.bake("wordmark", r=self_r(pg, 182, 467, 266, 46))
     pg.switch("Freeze Solid", "SOLID FREEZE", cell(col[1], foot), "face", pad=66, label_size=17)
 
     pg.knob("Verb", "VERB", cell(col[2], knob1), "face")
@@ -343,7 +549,7 @@ def pedal_page(skin):
     def hcell(x, row):
         return (x, row[0], hw, row[1])
 
-    pg.bake("vtext", r=[634, 150, 26, 330], text="HIDDEN OPTIONS", theme="hid")
+    pg.bake("vtext", r=self_r(pg, 634, 150, 26, 330), text="HIDDEN OPTIONS", theme="hid")
 
     pg.knob("Gate Thresh", "GATE THRESH", hcell(hid[0], h1), "hid")
     pg.knob("Limit Thresh", "LIMITER", hcell(hid[0], h2), "hid")
@@ -357,11 +563,11 @@ def pedal_page(skin):
     pg.knob("Verb Decay", "DECAY", hcell(hid[2], h1), "hid")
     pg.knob("Loss Gain", "LOSS GAIN", hcell(hid[2], h2), "hid")
     pg.lever("Weighting", "WEIGHTING", hcell(hid[2], h3), ["DARK", "NEUTRAL", "BRIGHT"], "hid", 44, label_size=19, caption_size=13.5)
-    pg.bake("wave", r=[976, 506, 124, 52], theme="hid")
-    pg.bake("label", r=[950, 564, 176, 18], text="LH-1  DATA LOSS UNIT", size=14, theme="hid")
-    pg.bake("label", r=[950, 584, 176, 20], text="GREASYCRATEZ", size=17, theme="hid")
+    pg.bake("wave", r=self_r(pg, 976, 486, 124, 44), theme="hid")
+    pg.bake("label", r=self_r(pg, 976, 536, 124, 18), text="LH-1  DATA LOSS UNIT", size=16, theme="hid")
+    pg.bake("mark", r=self_r(pg, 978, 560, 120, 44), theme="hid")
 
-    pg.bake("dots", a=[1114, 28], b=[1114, 600], theme="hid")
+    pg.bake("dots", a=pg.fit.point(1114, 28), b=pg.fit.point(1114, 596), theme="hid")
     pg.knob("Mix", "MIX", hcell(master, h1), "hid")
     pg.knob("Output", "OUTPUT", hcell(master, h2), "hid")
     pg.switch("Gate", "GATE", hcell(master, h3), "hid", pad=18)
@@ -377,8 +583,7 @@ def pedal_page(skin):
 
 
 def codec_page(skin):
-    pg = Page(skin, "bg_codec.png")
-    pg.bake("panel", r=[12, 8, 1256, 612], theme="face")
+    pg = Page(skin, "bg_codec.png", CODEC_PANEL)
     cw, ch = 264, 134
     col = [170, 483, 796, 1109]
     tops = [50, 192, 334, 476]
@@ -387,8 +592,8 @@ def codec_page(skin):
         return (col[c] - cw / 2, tops[r], cw, ch)
 
     for c, title in zip(col, ("CODEC", "PACKETS", "TONE", "REGEN")):
-        pg.bake("strip", r=[c - cw / 2 - MARGIN, 14, cw + 2 * MARGIN, 600])
-        pg.bake("label", r=[c - 130, 18, 260, 22], text=title, size=19, theme="faceSoft")
+        pg.bake("strip", r=self_r(pg, c - cw / 2 - MARGIN, 12, cw + 2 * MARGIN, 600))
+        pg.bake("label", r=self_r(pg, c - 130, 18, 260, 22), text=title, size=19, theme="faceSoft")
 
     def knob(name, label, c, r, **kw):
         pg.knob(name, label, cell(c, r), "bay", pad=2, **kw)
@@ -420,8 +625,7 @@ def codec_page(skin):
 
 
 def dips_page(skin):
-    pg = Page(skin, "bg_dips.png")
-    pg.bake("panel", r=[12, 8, 1256, 612], theme="face")
+    pg = Page(skin, "bg_dips.png", DIPS_PANEL)
     top, pitch, ch = 104, 70, 170
     motion = [("Ramp Filter", "FILTER"), ("Ramp Freq", "FREQ"), ("Ramp Speed", "SPEED"), ("Ramp Loss", "LOSS"),
               ("Ramp Verb", "VERB"), ("Bounce", "BOUNCE"), ("Sweep", "SWEEP"), ("Ramp Sync", "SYNC")]
@@ -429,12 +633,12 @@ def dips_page(skin):
              ("Slow", "SLOW"), ("Invert", "INVERT"), ("All Wet", "ALL WET")]
     mx, sx = 70, 668
 
-    pg.bake("dipblock", r=[mx - 39, top - 14, pitch * 8 + 8, 152])
-    pg.bake("dipblock", r=[sx - 39, top - 14, pitch * 7 + 8, 152])
-    pg.bake("label", r=[mx - 39, top - 78, 300, 32], text="MOTION", size=28, theme="face", align="left")
-    pg.bake("label", r=[sx - 39, top - 78, 300, 32], text="SETUP", size=28, theme="face", align="left")
-    pg.bake("label", r=[mx - 39, top - 46, 400, 22], text="WHICH KNOBS MOVE, AND HOW", size=17, theme="faceSoft", align="left")
-    pg.bake("label", r=[sx - 39, top - 46, 400, 22], text="HOW THE PEDAL IS WIRED", size=17, theme="faceSoft", align="left")
+    pg.bake("dipblock", r=self_r(pg, mx - 39, top - 14, pitch * 8 + 8, 152))
+    pg.bake("dipblock", r=self_r(pg, sx - 39, top - 14, pitch * 7 + 8, 152))
+    pg.bake("label", r=self_r(pg, mx - 39, top - 78, 300, 32), text="MOTION", size=28, theme="face", align="left")
+    pg.bake("label", r=self_r(pg, sx - 39, top - 78, 300, 32), text="SETUP", size=28, theme="face", align="left")
+    pg.bake("label", r=self_r(pg, mx - 39, top - 46, 400, 22), text="WHICH KNOBS MOVE, AND HOW", size=18, theme="faceSoft", align="left")
+    pg.bake("label", r=self_r(pg, sx - 39, top - 46, 400, 22), text="HOW THE PEDAL IS WIRED", size=18, theme="faceSoft", align="left")
 
     for i, (name, label) in enumerate(motion):
         pg.dip(name, label, (mx + pitch * i - 31, top, 62, ch))
@@ -451,10 +655,11 @@ def dips_page(skin):
                    "SLOW   bigger, darker, more delay    INVERT   filter rejects the band",
                    "ALL WET   reverb fully wet, VERB becomes the mix"]
     for i, text in enumerate(notes_motion):
-        pg.bake("label", r=[mx - 39, 340 + i * 38, 580, 26], text=text, size=18, theme="faceNote", align="left")
+        pg.bake("label", r=self_r(pg, mx - 39, 340 + i * 38, 580, 26), text=text, size=20, theme="faceNote", align="left")
     for i, text in enumerate(notes_setup):
-        pg.bake("label", r=[sx - 39, 340 + i * 38, 580, 26], text=text, size=18, theme="faceNote", align="left")
-    pg.bake("wordmark", r=[500, 546, 280, 50])
+        pg.bake("label", r=self_r(pg, sx - 39, 340 + i * 38, 580, 26), text=text, size=20, theme="faceNote", align="left")
+    pg.bake("wordmark", r=self_r(pg, 500, 538, 280, 50))
+    pg.bake("mark", r=self_r(pg, 1086, 540, 130, 48), theme="face")
 
     # groups are runs of four switches, so the knob banks run along rows here
     pg.q = [[n for n, _ in motion[:4]], [n for n, _ in motion[4:]], [n for n, _ in setup[:4]],
@@ -486,7 +691,7 @@ def build(params_path):
     for i, (name, page, groups) in enumerate((("PEDAL", pedal, pedal.groups_pedal), ("HIDDEN", pedal, pedal.groups_hidden),
                                               ("CODEC", codec, codec.groups), ("DIPS", dips, dips.groups))):
         tabs.append({"version": 1, "tabName": name, "fnKeyIndex": i, "fnKeySubIndex": 0,
-                     "componentDefinition": component([], page.entries, BG),
+                     "componentDefinition": component([], page.entries, DESK_COLOUR),
                      "qlinkBoundsData": [rect_str(g) for g in groups]})
 
     replacements = []
@@ -544,14 +749,27 @@ def bent_images():
     return images
 
 
-def write_skin(skin, tui, qlinks, pages, out, bent):
+def layout_of(pages):
+    """What the 3D objects carry, for face_paint.py and render_pedal.py: {surface: {print, parts}}."""
+    out = {name: {"print": [], "parts": []} for name in geom3d.SURFACES}
+    done = set()
+    for _, page, _ in pages:
+        if page.background in done:
+            continue
+        done.add(page.background)
+        for a in page.art:
+            px = a["r"][0] + a["r"][2] / 2 if "r" in a else (a["c"][0] if "c" in a else a["a"][0])
+            out[page.fit.surface(px)]["print"].append(a)
+        for p in page.parts:
+            out[p["surface"]]["parts"].append(p)
+    return json.loads(json.dumps(out))
+
+
+def write_skin(skin, tui, qlinks, pages, out, bent, images):
     needed = set(skin.sprites) | {page.background for _, page, _ in pages}
-    missing = sorted(f for f in needed if not os.path.isfile(os.path.join(ART, f)))
+    missing = sorted(f for f in needed if f not in images)
     if missing:
-        sys.exit("make_skin: skin-art/ lacks %s" % ", ".join(missing))
-    unused = sorted(f for f in os.listdir(ART) if f.endswith(".png") and f not in needed)
-    if unused:
-        sys.exit("make_skin: skin-art/ has images the layout does not use: %s" % ", ".join(unused))
+        sys.exit("make_skin: nothing draws %s" % ", ".join(missing))
 
     if os.path.isdir(out):
         shutil.rmtree(out)
@@ -561,10 +779,10 @@ def write_skin(skin, tui, qlinks, pages, out, bent):
     with open(os.path.join(out, "Q-Links.json"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(emit(qlinks) + "\n")
     for f in sorted(needed):
-        shutil.copyfile(os.path.join(ART, f), os.path.join(out, f))
+        images[f].save(os.path.join(out, f), optimize=True)
     for f, im in sorted(bent.items()):
         if f in needed:
-            sys.exit("make_skin: BENT image %s clashes with skin-art/" % f)
+            sys.exit("make_skin: BENT image %s clashes with the other pages" % f)
         im.save(os.path.join(out, f), optimize=True)
     tabs = tui["pageData"]["tabs"]
     controls = sum(len(t["componentDefinition"]["componentsData"]) - 1 for t in tabs)
@@ -575,15 +793,13 @@ def write_skin(skin, tui, qlinks, pages, out, bent):
 # Offline previews (Pillow): background, every control at its default, value text, Q-Link frames
 # --------------------------------------------------------------------------------------------
 
-def render(page, groups, art_cache):
+def render(page, groups, images):
     from PIL import Image, ImageDraw, ImageFont
 
     def img(name):
-        if name not in art_cache:
-            art_cache[name] = Image.open(os.path.join(ART, name)).convert("RGBA")
-        return art_cache[name]
+        return images[name].convert("RGBA")
 
-    im = img(page.background).copy()
+    im = img(page.background)
     draw = ImageDraw.Draw(im, "RGBA")
     font = ImageFont.truetype(FONT, 17)
     colours = {"face": VALUE_FACE, "hid": VALUE_HID}
@@ -621,28 +837,38 @@ def main():
     ap.add_argument("params", help="build/params.json (host_sim dump)")
     ap.add_argument("out", help="skins folder to write (TUI.json, Q-Links.json, images)")
     ap.add_argument("--preview", help="folder for the page previews")
+    ap.add_argument("--layout", action="store_true", help="only write tools/chassis/layout.json, the input of the 3D bake")
     ap.add_argument("--screenshot", help="1280 x 640 catalog screenshot of the PEDAL page")
     a = ap.parse_args()
     if not os.path.isfile(a.params):
         sys.exit("make_skin: %s is missing (run python tools/build_all.py)" % a.params)
 
     skin, tui, qlinks, pages = build(a.params)
+    layout = layout_of(pages)
+    if a.layout:
+        with open(LAYOUT, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(layout, fh, indent=1)
+            fh.write("\n")
+        print("layout -> %s" % LAYOUT)
+        return
+    with open(LAYOUT, encoding="utf-8") as fh:
+        if json.load(fh) != layout:
+            sys.exit("make_skin: the layout changed since the 3D bake. Bake again (see tools/render_pedal.py).")
     add_bent(skin, tui, qlinks)
     bent = bent_images()
-    write_skin(skin, tui, qlinks, pages, a.out, bent)
+    images = page_images(skin, pages)
+    write_skin(skin, tui, qlinks, pages, a.out, bent, images)
 
     if a.preview or a.screenshot:
         from PIL import Image
-        cache = {}
         if a.preview:
             os.makedirs(a.preview, exist_ok=True)
             for name, page, groups in pages:
-                render(page, groups, cache).convert("RGB").save(os.path.join(a.preview, "The Lost Hertz - %s.png" % name))
+                render(page, groups, images).convert("RGB").save(os.path.join(a.preview, "The Lost Hertz - %s.png" % name))
             render_bent(bent).convert("RGB").save(os.path.join(a.preview, "The Lost Hertz - BENT.png"))
             print("previews -> %s" % a.preview)
         if a.screenshot:
-            shot = Image.new("RGB", (1280, 640), tuple(int(BG[i:i + 2], 16) for i in (2, 4, 6)))
-            shot.paste(render(pages[0][1], [], cache).convert("RGB"), (0, 6))
+            shot = render(pages[0][1], [], images).convert("RGB").resize((1280, 640), Image.LANCZOS)
             os.makedirs(os.path.dirname(os.path.abspath(a.screenshot)), exist_ok=True)
             shot.save(a.screenshot)
             print("screenshot -> %s" % a.screenshot)

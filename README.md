@@ -151,6 +151,10 @@ stock engine, every bend bounded at full travel, each bend audible). Set `BUILD_
 memory while it compiles Opus. The BENT art uses the Windows fonts Bahnschrift and Consolas, so draw the skin on
 Windows.
 
+The look: a pink speckled pedal with white knobs, three toggles and two footswitches, beside a plum deck of hidden
+options, on a wooden desk. The 3D pictures are checked in under `tools/chassis/`, so a build needs no Blender.
+To change them, follow the four steps at the top of `tools/render_pedal.py`.
+
 ## Contact
 
 Found a bug? Open an issue here with the plugin version, your MPC model and MPC OS version.
@@ -180,6 +184,7 @@ MIT, Copyright (c) 2026 GreasyCratez ([LICENSE](LICENSE)).
 
 ## Changes
 
+* **1.2.0** (2027-01-01): a new look. The pedal, the HIDDEN deck and the CODEC and DIPS panels are now 3D objects on the butcher-block desk, with rendered knobs, toggles, slides, footswitches, lamps and DIP switches. Same controls in the same places. BENT page, sound, parameters, presets, Q-Links unchanged. Tested on the MPC Key 61.
 * **1.1.3** (2026-12-20): BENT page: the Greasy.wtf mark replaces the old crate logo. Sound, parameters, Q-Links unchanged.
 * **1.1.2** (2026-12-12): picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged.
 * **1.1.1** (2026-12-06): Level-matched: switching it on no longer jumps in volume against the dry signal (Output +3 dB on Dial-Up Radio, +5 on Voicemail 2003, -3 to -2 on Bent: Bad Headers).

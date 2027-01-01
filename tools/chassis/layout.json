@@ -1,0 +1,2650 @@
+{
+ "pedal": {
+  "print": [
+   {
+    "t": "ticks",
+    "c": [
+     123.0,
+     78.22968
+    ],
+    "radius": 44.77032,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     30,
+     128,
+     186,
+     22
+    ],
+    "text": "FILTER",
+    "size": 22,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     74.0,
+     150,
+     98,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     123.0,
+     233.22968
+    ],
+    "radius": 44.77032,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     30,
+     283,
+     186,
+     22
+    ],
+    "text": "FREQ",
+    "size": 22,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     74.0,
+     305,
+     98,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     30,
+     409,
+     186,
+     22
+    ],
+    "text": "SLOPE",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     30,
+     539,
+     186,
+     22
+    ],
+    "text": "FREEZE",
+    "size": 21,
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     315.0,
+     78.22968
+    ],
+    "radius": 44.77032,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     222,
+     128,
+     186,
+     22
+    ],
+    "text": "GLOBAL",
+    "size": 22,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     266.0,
+     150,
+     98,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     315.0,
+     233.22968
+    ],
+    "radius": 44.77032,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     222,
+     283,
+     186,
+     22
+    ],
+    "text": "SPEED",
+    "size": 22,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     266.0,
+     305,
+     98,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     222,
+     409,
+     186,
+     22
+    ],
+    "text": "PACKETS",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "wordmark",
+    "r": [
+     186,
+     437,
+     258,
+     43
+    ]
+   },
+   {
+    "t": "label",
+    "r": [
+     222,
+     535,
+     186,
+     22
+    ],
+    "text": "SOLID FREEZE",
+    "size": 17,
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     506.0,
+     78.22968
+    ],
+    "radius": 44.77032,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     413,
+     128,
+     186,
+     22
+    ],
+    "text": "VERB",
+    "size": 22,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     457.0,
+     150,
+     98,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     506.0,
+     233.22968
+    ],
+    "radius": 44.77032,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     413,
+     283,
+     186,
+     22
+    ],
+    "text": "LOSS",
+    "size": 22,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     457.0,
+     305,
+     98,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     413,
+     409,
+     186,
+     22
+    ],
+    "text": "MODE",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     413,
+     539,
+     186,
+     22
+    ],
+    "text": "BYPASS",
+    "size": 21,
+    "theme": "face"
+   }
+  ],
+  "parts": [
+   {
+    "kind": "knob",
+    "name": "Filter",
+    "surface": "pedal",
+    "c": [
+     123.0,
+     78.23
+    ],
+    "r": 44.77
+   },
+   {
+    "kind": "knob",
+    "name": "Freq",
+    "surface": "pedal",
+    "c": [
+     123.0,
+     233.23
+    ],
+    "r": 44.77
+   },
+   {
+    "kind": "toggle",
+    "name": "Slope",
+    "surface": "pedal",
+    "c": [
+     123.0,
+     364
+    ],
+    "n": 3,
+    "patch": [
+     75,
+     332,
+     138,
+     73
+    ],
+    "strip": "tog_slope.png",
+    "files": [
+     0,
+     1,
+     2
+    ],
+    "states": [
+     "0",
+     "1",
+     "2"
+    ]
+   },
+   {
+    "kind": "foot",
+    "name": "Freeze",
+    "surface": "pedal",
+    "c": [
+     123.0,
+     498
+    ],
+    "patch": [
+     71,
+     431,
+     104,
+     105
+    ],
+    "files": [
+     "foot_freeze_off.png",
+     "foot_freeze_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face",
+    "lamp": 11
+   },
+   {
+    "kind": "knob",
+    "name": "Global",
+    "surface": "pedal",
+    "c": [
+     315.0,
+     78.23
+    ],
+    "r": 44.77
+   },
+   {
+    "kind": "knob",
+    "name": "Speed",
+    "surface": "pedal",
+    "c": [
+     315.0,
+     233.23
+    ],
+    "r": 44.77
+   },
+   {
+    "kind": "toggle",
+    "name": "Packets",
+    "surface": "pedal",
+    "c": [
+     315.0,
+     364
+    ],
+    "n": 3,
+    "patch": [
+     267,
+     332,
+     138,
+     73
+    ],
+    "strip": "tog_packets.png",
+    "files": [
+     0,
+     1,
+     2
+    ],
+    "states": [
+     "0",
+     "1",
+     "2"
+    ]
+   },
+   {
+    "kind": "sw",
+    "name": "Freeze Solid",
+    "surface": "pedal",
+    "c": [
+     315.0,
+     512.0
+    ],
+    "patch": [
+     261,
+     487,
+     107,
+     50
+    ],
+    "files": [
+     "sw_freeze_solid_off.png",
+     "sw_freeze_solid_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "knob",
+    "name": "Verb",
+    "surface": "pedal",
+    "c": [
+     506.0,
+     78.23
+    ],
+    "r": 44.77
+   },
+   {
+    "kind": "knob",
+    "name": "Loss",
+    "surface": "pedal",
+    "c": [
+     506.0,
+     233.23
+    ],
+    "r": 44.77
+   },
+   {
+    "kind": "toggle",
+    "name": "Mode",
+    "surface": "pedal",
+    "c": [
+     506.0,
+     364
+    ],
+    "n": 3,
+    "patch": [
+     458,
+     332,
+     138,
+     73
+    ],
+    "strip": "tog_mode.png",
+    "files": [
+     0,
+     1,
+     2
+    ],
+    "states": [
+     "0",
+     "1",
+     "2"
+    ]
+   },
+   {
+    "kind": "foot",
+    "name": "Engage",
+    "surface": "pedal",
+    "c": [
+     506.0,
+     498
+    ],
+    "patch": [
+     454,
+     431,
+     104,
+     105
+    ],
+    "files": [
+     "foot_engage_off.png",
+     "foot_engage_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face",
+    "lamp": 11
+   }
+  ]
+ },
+ "deck": {
+  "print": [
+   {
+    "t": "vtext",
+    "r": [
+     641,
+     157,
+     25,
+     311
+    ],
+    "text": "HIDDEN OPTIONS",
+    "theme": "hid"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     745.5,
+     97.33248
+    ],
+    "radius": 36.667519999999996,
+    "steps": 0,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     678,
+     138,
+     135,
+     20
+    ],
+    "text": "GATE THRESH",
+    "size": 20,
+    "theme": "hid"
+   },
+   {
+    "t": "pill",
+    "r": [
+     698.5,
+     158,
+     94,
+     21
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     745.5,
+     257.33248000000003
+    ],
+    "radius": 36.667519999999996,
+    "steps": 0,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     678,
+     298,
+     135,
+     20
+    ],
+    "text": "LIMITER",
+    "size": 20,
+    "theme": "hid"
+   },
+   {
+    "t": "pill",
+    "r": [
+     698.5,
+     318,
+     94,
+     21
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     678,
+     434,
+     135,
+     22
+    ],
+    "text": "STEREO",
+    "size": 19,
+    "theme": "hid"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     745.5,
+     508.33248000000003
+    ],
+    "radius": 36.667519999999996,
+    "steps": 0,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     678,
+     549,
+     135,
+     20
+    ],
+    "text": "INPUT",
+    "size": 20,
+    "theme": "hid"
+   },
+   {
+    "t": "pill",
+    "r": [
+     698.5,
+     569,
+     94,
+     21
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     888.5,
+     97.33248
+    ],
+    "radius": 36.667519999999996,
+    "steps": 0,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     821,
+     138,
+     135,
+     20
+    ],
+    "text": "FREEZER",
+    "size": 20,
+    "theme": "hid"
+   },
+   {
+    "t": "pill",
+    "r": [
+     841.5,
+     158,
+     94,
+     21
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     888.5,
+     257.33248000000003
+    ],
+    "radius": 36.667519999999996,
+    "steps": 0,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     821,
+     298,
+     135,
+     20
+    ],
+    "text": "AUTO GAIN",
+    "size": 20,
+    "theme": "hid"
+   },
+   {
+    "t": "pill",
+    "r": [
+     841.5,
+     318,
+     94,
+     21
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     888.5,
+     406.33248000000003
+    ],
+    "radius": 36.667519999999996,
+    "steps": 0,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     821,
+     447,
+     135,
+     20
+    ],
+    "text": "RAMP RATE",
+    "size": 20,
+    "theme": "hid"
+   },
+   {
+    "t": "pill",
+    "r": [
+     841.5,
+     467,
+     94,
+     21
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     1031.5,
+     97.33248
+    ],
+    "radius": 36.667519999999996,
+    "steps": 0,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     964,
+     138,
+     135,
+     20
+    ],
+    "text": "DECAY",
+    "size": 20,
+    "theme": "hid"
+   },
+   {
+    "t": "pill",
+    "r": [
+     984.5,
+     158,
+     94,
+     21
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     1031.5,
+     257.33248000000003
+    ],
+    "radius": 36.667519999999996,
+    "steps": 0,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     964,
+     298,
+     135,
+     20
+    ],
+    "text": "LOSS GAIN",
+    "size": 20,
+    "theme": "hid"
+   },
+   {
+    "t": "pill",
+    "r": [
+     984.5,
+     318,
+     94,
+     21
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     964,
+     434,
+     135,
+     22
+    ],
+    "text": "WEIGHTING",
+    "size": 19,
+    "theme": "hid"
+   },
+   {
+    "t": "wave",
+    "r": [
+     972,
+     473,
+     120,
+     41
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     972,
+     520,
+     120,
+     17
+    ],
+    "text": "LH-1  DATA LOSS UNIT",
+    "size": 16,
+    "theme": "hid"
+   },
+   {
+    "t": "mark",
+    "r": [
+     974,
+     543,
+     116,
+     41
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "dots",
+    "a": [
+     1105.053125,
+     41.82352941176471
+    ],
+    "b": [
+     1105.053125,
+     576.4117647058823
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     1178.5,
+     97.33248
+    ],
+    "radius": 36.667519999999996,
+    "steps": 0,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     1111,
+     138,
+     135,
+     20
+    ],
+    "text": "MIX",
+    "size": 20,
+    "theme": "hid"
+   },
+   {
+    "t": "pill",
+    "r": [
+     1131.5,
+     158,
+     94,
+     21
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     1178.5,
+     257.33248000000003
+    ],
+    "radius": 36.667519999999996,
+    "steps": 0,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     1111,
+     298,
+     135,
+     20
+    ],
+    "text": "OUTPUT",
+    "size": 20,
+    "theme": "hid"
+   },
+   {
+    "t": "pill",
+    "r": [
+     1131.5,
+     318,
+     94,
+     21
+    ],
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     1111,
+     417,
+     135,
+     22
+    ],
+    "text": "GATE",
+    "size": 19,
+    "theme": "hid"
+   },
+   {
+    "t": "label",
+    "r": [
+     1111,
+     536,
+     135,
+     22
+    ],
+    "text": "CODEC",
+    "size": 19,
+    "theme": "hid"
+   }
+  ],
+  "parts": [
+   {
+    "kind": "knob",
+    "name": "Gate Thresh",
+    "surface": "deck",
+    "c": [
+     745.5,
+     97.33
+    ],
+    "r": 36.67
+   },
+   {
+    "kind": "knob",
+    "name": "Limit Thresh",
+    "surface": "deck",
+    "c": [
+     745.5,
+     257.33
+    ],
+    "r": 36.67
+   },
+   {
+    "kind": "toggle",
+    "name": "Stereo",
+    "surface": "deck",
+    "c": [
+     745.5,
+     389
+    ],
+    "n": 3,
+    "patch": [
+     697,
+     357,
+     114,
+     73
+    ],
+    "strip": "tog_stereo.png",
+    "files": [
+     0,
+     1,
+     2
+    ],
+    "states": [
+     "0",
+     "1",
+     "2"
+    ]
+   },
+   {
+    "kind": "knob",
+    "name": "Input",
+    "surface": "deck",
+    "c": [
+     745.5,
+     508.33
+    ],
+    "r": 36.67
+   },
+   {
+    "kind": "knob",
+    "name": "Freezer",
+    "surface": "deck",
+    "c": [
+     888.5,
+     97.33
+    ],
+    "r": 36.67
+   },
+   {
+    "kind": "knob",
+    "name": "Auto Gain",
+    "surface": "deck",
+    "c": [
+     888.5,
+     257.33
+    ],
+    "r": 36.67
+   },
+   {
+    "kind": "knob",
+    "name": "Ramp Rate",
+    "surface": "deck",
+    "c": [
+     888.5,
+     406.33
+    ],
+    "r": 36.67
+   },
+   {
+    "kind": "knob",
+    "name": "Verb Decay",
+    "surface": "deck",
+    "c": [
+     1031.5,
+     97.33
+    ],
+    "r": 36.67
+   },
+   {
+    "kind": "knob",
+    "name": "Loss Gain",
+    "surface": "deck",
+    "c": [
+     1031.5,
+     257.33
+    ],
+    "r": 36.67
+   },
+   {
+    "kind": "toggle",
+    "name": "Weighting",
+    "surface": "deck",
+    "c": [
+     1031.5,
+     389
+    ],
+    "n": 3,
+    "patch": [
+     983,
+     357,
+     114,
+     73
+    ],
+    "strip": "tog_weighting.png",
+    "files": [
+     0,
+     1,
+     2
+    ],
+    "states": [
+     "0",
+     "1",
+     "2"
+    ]
+   },
+   {
+    "kind": "knob",
+    "name": "Mix",
+    "surface": "deck",
+    "c": [
+     1178.5,
+     97.33
+    ],
+    "r": 36.67
+   },
+   {
+    "kind": "knob",
+    "name": "Output",
+    "surface": "deck",
+    "c": [
+     1178.5,
+     257.33
+    ],
+    "r": 36.67
+   },
+   {
+    "kind": "sw",
+    "name": "Gate",
+    "surface": "deck",
+    "c": [
+     1178.5,
+     394.0
+    ],
+    "patch": [
+     1125,
+     369,
+     107,
+     50
+    ],
+    "files": [
+     "sw_gate_off.png",
+     "sw_gate_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "hid"
+   },
+   {
+    "kind": "sw",
+    "name": "Codec",
+    "surface": "deck",
+    "c": [
+     1178.5,
+     513.0
+    ],
+    "patch": [
+     1125,
+     488,
+     107,
+     50
+    ],
+    "files": [
+     "sw_codec_off.png",
+     "sw_codec_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "hid"
+   }
+  ]
+ },
+ "codec": {
+  "print": [
+   {
+    "t": "strip",
+    "r": [
+     48,
+     30,
+     266,
+     565
+    ]
+   },
+   {
+    "t": "label",
+    "r": [
+     53,
+     35,
+     254,
+     21
+    ],
+    "text": "CODEC",
+    "size": 19,
+    "theme": "faceSoft"
+   },
+   {
+    "t": "strip",
+    "r": [
+     354,
+     30,
+     266,
+     565
+    ]
+   },
+   {
+    "t": "label",
+    "r": [
+     359,
+     35,
+     254,
+     21
+    ],
+    "text": "PACKETS",
+    "size": 19,
+    "theme": "faceSoft"
+   },
+   {
+    "t": "strip",
+    "r": [
+     660,
+     30,
+     266,
+     565
+    ]
+   },
+   {
+    "t": "label",
+    "r": [
+     665,
+     35,
+     254,
+     21
+    ],
+    "text": "TONE",
+    "size": 19,
+    "theme": "faceSoft"
+   },
+   {
+    "t": "strip",
+    "r": [
+     966,
+     30,
+     266,
+     565
+    ]
+   },
+   {
+    "t": "label",
+    "r": [
+     971,
+     35,
+     254,
+     21
+    ],
+    "text": "REGEN",
+    "size": 19,
+    "theme": "faceSoft"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     180.0,
+     110.9424
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     51,
+     147,
+     258,
+     22
+    ],
+    "text": "BITRATE",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     133.0,
+     168,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     180.0,
+     243.94240000000002
+    ],
+    "radius": 31.057599999999994,
+    "steps": 6,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     51,
+     280,
+     258,
+     22
+    ],
+    "text": "BANDWIDTH",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     133.0,
+     301,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     51,
+     419,
+     258,
+     22
+    ],
+    "text": "ALGORITHM",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     51,
+     536,
+     258,
+     22
+    ],
+    "text": "CONCEAL",
+    "size": 19,
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     486.0,
+     110.9424
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     357,
+     147,
+     258,
+     22
+    ],
+    "text": "DROP",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     439.0,
+     168,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     357,
+     285,
+     258,
+     22
+    ],
+    "text": "DROP MODE",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     486.0,
+     377.9424
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     357,
+     414,
+     258,
+     22
+    ],
+    "text": "DISORDER",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     439.0,
+     435,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     486.0,
+     510.9424
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     357,
+     547,
+     258,
+     22
+    ],
+    "text": "CRUNCH",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     439.0,
+     568,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     792.0,
+     110.9424
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     663,
+     147,
+     258,
+     22
+    ],
+    "text": "CRUNCH FREQ",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     745.0,
+     168,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     792.0,
+     243.94240000000002
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     663,
+     280,
+     258,
+     22
+    ],
+    "text": "CRUNCH WIDTH",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     745.0,
+     301,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     792.0,
+     377.9424
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     663,
+     414,
+     258,
+     22
+    ],
+    "text": "NOISE",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     745.0,
+     435,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     792.0,
+     510.9424
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     663,
+     547,
+     258,
+     22
+    ],
+    "text": "NOISE COLOR",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     745.0,
+     568,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     1098.0,
+     110.9424
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     969,
+     147,
+     258,
+     22
+    ],
+    "text": "REGEN",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     1051.0,
+     168,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     1098.0,
+     243.94240000000002
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     969,
+     280,
+     258,
+     22
+    ],
+    "text": "TIME",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     1051.0,
+     301,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     1098.0,
+     377.9424
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     969,
+     414,
+     258,
+     22
+    ],
+    "text": "FEEDBACK",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     1051.0,
+     435,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     969,
+     536,
+     258,
+     22
+    ],
+    "text": "TEMPO SYNC",
+    "size": 19,
+    "theme": "face"
+   }
+  ],
+  "parts": [
+   {
+    "kind": "knob",
+    "name": "Bitrate",
+    "surface": "codec",
+    "c": [
+     180.0,
+     110.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "knob",
+    "name": "Bandwidth",
+    "surface": "codec",
+    "c": [
+     180.0,
+     243.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "toggle",
+    "name": "Algorithm",
+    "surface": "codec",
+    "c": [
+     180.0,
+     373
+    ],
+    "n": 2,
+    "patch": [
+     132,
+     341,
+     138,
+     73
+    ],
+    "strip": "tog_algorithm.png",
+    "files": [
+     0,
+     1
+    ],
+    "states": [
+     "0",
+     "2"
+    ]
+   },
+   {
+    "kind": "sw",
+    "name": "Conceal",
+    "surface": "codec",
+    "c": [
+     180.0,
+     513.0
+    ],
+    "patch": [
+     126,
+     488,
+     107,
+     50
+    ],
+    "files": [
+     "sw_conceal_off.png",
+     "sw_conceal_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "knob",
+    "name": "Drop",
+    "surface": "codec",
+    "c": [
+     486.0,
+     110.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "toggle",
+    "name": "Drop Mode",
+    "surface": "codec",
+    "c": [
+     486.0,
+     239
+    ],
+    "n": 3,
+    "patch": [
+     438,
+     207,
+     138,
+     73
+    ],
+    "strip": "tog_drop_mode.png",
+    "files": [
+     0,
+     1,
+     2
+    ],
+    "states": [
+     "0",
+     "1",
+     "2"
+    ]
+   },
+   {
+    "kind": "knob",
+    "name": "Disorder",
+    "surface": "codec",
+    "c": [
+     486.0,
+     377.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "knob",
+    "name": "Crunch",
+    "surface": "codec",
+    "c": [
+     486.0,
+     510.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "knob",
+    "name": "Crunch Freq",
+    "surface": "codec",
+    "c": [
+     792.0,
+     110.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "knob",
+    "name": "Crunch Width",
+    "surface": "codec",
+    "c": [
+     792.0,
+     243.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "knob",
+    "name": "Noise",
+    "surface": "codec",
+    "c": [
+     792.0,
+     377.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "knob",
+    "name": "Noise Color",
+    "surface": "codec",
+    "c": [
+     792.0,
+     510.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "knob",
+    "name": "Regen",
+    "surface": "codec",
+    "c": [
+     1098.0,
+     110.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "knob",
+    "name": "Regen Time",
+    "surface": "codec",
+    "c": [
+     1098.0,
+     243.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "knob",
+    "name": "Regen Fdbk",
+    "surface": "codec",
+    "c": [
+     1098.0,
+     377.94
+    ],
+    "r": 31.06
+   },
+   {
+    "kind": "sw",
+    "name": "Regen Sync",
+    "surface": "codec",
+    "c": [
+     1098.0,
+     513.0
+    ],
+    "patch": [
+     1044,
+     488,
+     107,
+     50
+    ],
+    "files": [
+     "sw_regen_sync_off.png",
+     "sw_regen_sync_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   }
+  ]
+ },
+ "dips": {
+  "print": [
+   {
+    "t": "dipblock",
+    "r": [
+     45,
+     103,
+     555,
+     143
+    ]
+   },
+   {
+    "t": "dipblock",
+    "r": [
+     629,
+     103,
+     487,
+     143
+    ]
+   },
+   {
+    "t": "label",
+    "r": [
+     45,
+     43,
+     293,
+     30
+    ],
+    "text": "MOTION",
+    "size": 28,
+    "theme": "face",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     629,
+     43,
+     293,
+     30
+    ],
+    "text": "SETUP",
+    "size": 28,
+    "theme": "face",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     45,
+     73,
+     391,
+     21
+    ],
+    "text": "WHICH KNOBS MOVE, AND HOW",
+    "size": 18,
+    "theme": "faceSoft",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     629,
+     73,
+     391,
+     21
+    ],
+    "text": "HOW THE PEDAL IS WIRED",
+    "size": 18,
+    "theme": "faceSoft",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     52,
+     253,
+     61,
+     22
+    ],
+    "text": "FILTER",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     121,
+     253,
+     61,
+     22
+    ],
+    "text": "FREQ",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     189,
+     253,
+     61,
+     22
+    ],
+    "text": "SPEED",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     258,
+     253,
+     61,
+     22
+    ],
+    "text": "LOSS",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     326,
+     253,
+     61,
+     22
+    ],
+    "text": "VERB",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     395,
+     253,
+     61,
+     22
+    ],
+    "text": "BOUNCE",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     463,
+     253,
+     61,
+     22
+    ],
+    "text": "SWEEP",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     531,
+     253,
+     61,
+     22
+    ],
+    "text": "SYNC",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     637,
+     253,
+     61,
+     22
+    ],
+    "text": "MISO",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     706,
+     253,
+     61,
+     22
+    ],
+    "text": "SPREAD",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     774,
+     253,
+     61,
+     22
+    ],
+    "text": "TRAILS",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     842,
+     253,
+     61,
+     22
+    ],
+    "text": "PRE/POST",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     911,
+     253,
+     61,
+     22
+    ],
+    "text": "SLOW",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     979,
+     253,
+     61,
+     22
+    ],
+    "text": "INVERT",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     1048,
+     253,
+     61,
+     22
+    ],
+    "text": "ALL WET",
+    "size": 15.5,
+    "theme": "face"
+   },
+   {
+    "t": "ticks",
+    "c": [
+     1179.5,
+     169.94240000000002
+    ],
+    "radius": 31.057599999999994,
+    "steps": 0,
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     1119,
+     206,
+     121,
+     22
+    ],
+    "text": "RATE",
+    "size": 20,
+    "theme": "face"
+   },
+   {
+    "t": "pill",
+    "r": [
+     1132.5,
+     227,
+     94,
+     23
+    ],
+    "theme": "face"
+   },
+   {
+    "t": "label",
+    "r": [
+     45,
+     338,
+     567,
+     24
+    ],
+    "text": "FILTER  FREQ  SPEED  LOSS  VERB     pick the knobs that move",
+    "size": 20,
+    "theme": "faceNote",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     45,
+     374,
+     567,
+     24
+    ],
+    "text": "BOUNCE     on: swings back and forth    off: one sweep on engage",
+    "size": 20,
+    "theme": "faceNote",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     45,
+     410,
+     567,
+     24
+    ],
+    "text": "SWEEP     off: down toward zero    on: up toward full",
+    "size": 20,
+    "theme": "faceNote",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     45,
+     446,
+     567,
+     24
+    ],
+    "text": "SYNC     lock RATE to the tempo",
+    "size": 20,
+    "theme": "faceNote",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     629,
+     338,
+     567,
+     24
+    ],
+    "text": "MISO   mono in, stereo out          SPREAD   drop-outs swap sides",
+    "size": 20,
+    "theme": "faceNote",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     629,
+     374,
+     567,
+     24
+    ],
+    "text": "TRAILS   tails ring out on bypass     PRE/POST   reverb before or after",
+    "size": 20,
+    "theme": "faceNote",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     629,
+     410,
+     567,
+     24
+    ],
+    "text": "SLOW   bigger, darker, more delay    INVERT   filter rejects the band",
+    "size": 20,
+    "theme": "faceNote",
+    "align": "left"
+   },
+   {
+    "t": "label",
+    "r": [
+     629,
+     446,
+     567,
+     24
+    ],
+    "text": "ALL WET   reverb fully wet, VERB becomes the mix",
+    "size": 20,
+    "theme": "faceNote",
+    "align": "left"
+   },
+   {
+    "t": "wordmark",
+    "r": [
+     503,
+     525,
+     274,
+     47
+    ]
+   },
+   {
+    "t": "mark",
+    "r": [
+     1076,
+     527,
+     127,
+     45
+    ],
+    "theme": "face"
+   }
+  ],
+  "parts": [
+   {
+    "kind": "dip",
+    "name": "Ramp Filter",
+    "surface": "dips",
+    "c": [
+     82.5,
+     174.5
+    ],
+    "patch": [
+     54,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_ramp_filter_off.png",
+     "dip_ramp_filter_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Ramp Freq",
+    "surface": "dips",
+    "c": [
+     151.5,
+     174.5
+    ],
+    "patch": [
+     123,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_ramp_freq_off.png",
+     "dip_ramp_freq_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Ramp Speed",
+    "surface": "dips",
+    "c": [
+     219.5,
+     174.5
+    ],
+    "patch": [
+     191,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_ramp_speed_off.png",
+     "dip_ramp_speed_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Ramp Loss",
+    "surface": "dips",
+    "c": [
+     288.5,
+     174.5
+    ],
+    "patch": [
+     260,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_ramp_loss_off.png",
+     "dip_ramp_loss_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Ramp Verb",
+    "surface": "dips",
+    "c": [
+     356.5,
+     174.5
+    ],
+    "patch": [
+     328,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_ramp_verb_off.png",
+     "dip_ramp_verb_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Bounce",
+    "surface": "dips",
+    "c": [
+     425.5,
+     174.5
+    ],
+    "patch": [
+     397,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_bounce_off.png",
+     "dip_bounce_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Sweep",
+    "surface": "dips",
+    "c": [
+     493.5,
+     174.5
+    ],
+    "patch": [
+     465,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_sweep_off.png",
+     "dip_sweep_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Ramp Sync",
+    "surface": "dips",
+    "c": [
+     561.5,
+     174.5
+    ],
+    "patch": [
+     533,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_ramp_sync_off.png",
+     "dip_ramp_sync_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "MISO",
+    "surface": "dips",
+    "c": [
+     667.5,
+     174.5
+    ],
+    "patch": [
+     639,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_miso_off.png",
+     "dip_miso_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Spread",
+    "surface": "dips",
+    "c": [
+     736.5,
+     174.5
+    ],
+    "patch": [
+     708,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_spread_off.png",
+     "dip_spread_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Trails",
+    "surface": "dips",
+    "c": [
+     804.5,
+     174.5
+    ],
+    "patch": [
+     776,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_trails_off.png",
+     "dip_trails_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Pre/Post",
+    "surface": "dips",
+    "c": [
+     872.5,
+     174.5
+    ],
+    "patch": [
+     844,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_pre_post_off.png",
+     "dip_pre_post_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Slow",
+    "surface": "dips",
+    "c": [
+     941.5,
+     174.5
+    ],
+    "patch": [
+     913,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_slow_off.png",
+     "dip_slow_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "Invert",
+    "surface": "dips",
+    "c": [
+     1009.5,
+     174.5
+    ],
+    "patch": [
+     981,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_invert_off.png",
+     "dip_invert_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "dip",
+    "name": "All Wet",
+    "surface": "dips",
+    "c": [
+     1078.5,
+     174.5
+    ],
+    "patch": [
+     1050,
+     116,
+     57,
+     117
+    ],
+    "files": [
+     "dip_all_wet_off.png",
+     "dip_all_wet_on.png"
+    ],
+    "states": [
+     "0",
+     "2"
+    ],
+    "theme": "face"
+   },
+   {
+    "kind": "knob",
+    "name": "Ramp Rate",
+    "surface": "dips",
+    "c": [
+     1179.5,
+     169.94
+    ],
+    "r": 31.06
+   }
+  ]
+ }
+}
